@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>لیست کارها</title>
-<meta name="claude:search" content="A Persian right-to-left to-do list with a points game. Finishing a task earns points, marking a task as failed costs points, and the running total sits in the top right corner. Each task can have an optional countdown timer of up to 24 hours, and there are weekly, monthly and yearly goals with progress bars. Low-time warnings appear when a quarter of the time is left. Tasks and score are remembered in the browser. Green and white look with a button to switch between light and dark themes.">
+<meta name="claude:search" content="A Persian right-to-left to-do list with a points game. Finishing a task earns points, marking a task as failed costs points, and the running total sits in the top right corner. Each task can have an optional countdown timer of up to 24 hours, and there are weekly, monthly and yearly goals with progress bars. Low-time warnings appear when a quarter of the time is left. There is a colour picker, daily streak bonuses, a celebration every 50 points and rotating motivational quotes. It also has hidden achievements, a progress bar to the next badge and a weekly review pop-up. Tasks and score are remembered in the browser. Green and white look with a button to switch between light and dark themes.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#15803d">
 <link rel="manifest" href="manifest.json">
@@ -74,13 +74,42 @@
   .del:hover { color: var(--bad); }
   .empty { padding: 28px 16px; text-align: center; color: var(--muted); }
   footer { display: flex; justify-content: space-between; margin-top: 12px; color: var(--muted); font-size: .9rem; }
-  .clear { border: 0; background: transparent; color: var(--accent); }
+  .clear { border: 0; background: transparent; color: var(--accent-fg, var(--accent)); }
   .timer-pick { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: -8px 0 20px; color: var(--muted); font-size: .9rem; }
   select, input[type="number"] { font: inherit; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 8px; padding: 4px 8px; }
   input[type="number"] { width: 5rem; }
   .clock { font-size: .85rem; font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
   .clock.late { color: var(--bad); font-weight: 600; }
   .theme-btn { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); left: 12px; z-index: 5; width: 44px; height: 44px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font-size: 1.2rem; line-height: 1; }
+  /* رنگ، سورپرایز، استمرار و جمله‌ها */
+  .pal-btn { left: 64px; }
+  .palette { position: fixed; top: calc(64px + env(safe-area-inset-top, 0px)); left: 12px; z-index: 6; display: flex; gap: 8px; padding: 10px; background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.18); }
+  .palette[hidden] { display: none; }
+  .swatch { width: 30px; height: 30px; border-radius: 999px; border: 2px solid var(--surface); }
+  .swatch[aria-pressed="true"] { outline: 3px solid var(--ink); }
+  .streak { margin: -12px 0 12px; font-weight: 600; color: var(--warn); }
+  .quote { margin: 0 0 20px; padding: 10px 14px; background: var(--surface); border-radius: 10px; border-inline-start: 4px solid var(--accent); color: var(--muted); font-size: .95rem; cursor: pointer; transition: opacity .4s; }
+  .quote small { display: block; margin-top: 2px; }
+  .quote.fade { opacity: 0; }
+  .confetti { position: fixed; top: -2rem; z-index: 30; font-size: 1.5rem; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .confetti { display: none; } .quote { transition: none; } }
+  .surprise { position: fixed; inset: 0; z-index: 25; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.45); padding: 16px; }
+  .s-card { background: var(--surface); color: var(--ink); border-radius: 16px; padding: 24px; max-width: 360px; text-align: center; }
+  .s-card h2 { margin: 0 0 8px; }
+  .s-badge { font-size: 1.3rem; font-weight: 800; color: var(--accent-fg, var(--accent)); margin: 8px 0; }
+  .s-card p { color: var(--muted); }
+  /* نوار نشان بعدی، دستاوردها، مرور */
+  .next { margin: -4px 0 14px; font-size: .85rem; color: var(--muted); }
+  .next .bar { margin-top: 4px; }
+  .ach { margin-top: 28px; }
+  .ach h2 { font-size: 1.3rem; margin: 0 0 12px; }
+  .ach-list { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .ach-chip { background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 6px 10px; font-size: .9rem; }
+  .ach-chip small { display: block; color: var(--muted); }
+  .toast.ach { background: var(--accent); color: var(--accent-ink); }
+  .rv { margin: 12px 0; text-align: start; }
+  .rv div { padding: 5px 0; border-bottom: 1px solid var(--line); }
   /* هشدار و اهداف */
   :root { --warn: #b45309; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --warn: #fbbf24; } }
@@ -107,9 +136,15 @@
 <body>
 <div class="score" id="score" aria-live="polite"><span>امتیاز</span><b id="scoreVal">۰</b></div>
 <button class="theme-btn" id="themeBtn" aria-label="تغییر تم"></button>
+<button class="theme-btn pal-btn" id="palBtn" aria-label="تغییر رنگ سایت" aria-expanded="false">🎨</button>
+<div class="palette" id="palette" hidden></div>
 <main>
   <h1>لیست کارها</h1>
   <p class="sub">کار رو انجام بده و امتیاز بگیر. اگه نشد، امتیاز منفی می‌خوری.</p>
+
+  <p class="streak" id="streakLine"></p>
+  <div class="next" id="nextBar"><span id="nextTxt"></span><div class="bar"><i></i></div></div>
+  <blockquote class="quote" id="quote" title="جملهٔ بعدی"></blockquote>
 
   <div class="add">
     <input type="text" id="input" placeholder="مثلاً: خرید نان" aria-label="کار جدید">
@@ -155,7 +190,13 @@
     <ul id="goalList"></ul>
     <p class="rules">بازه‌ها شمسی‌ان (هفته از شنبه). تکمیل هدف: هفتگی ۳۰+، ماهانه ۱۰۰+، سالانه ۵۰۰+. اگه تا پایان بازه کامل نشه: ۱۵−، ۵۰−، ۲۵۰−. وقتی یک‌چهارم کل زمان یک کار یا هدف مونده باشه، هشدار می‌گیری.</p>
   </section>
+  <section class="ach" aria-labelledby="achH">
+    <h2 id="achH">دستاوردها</h2>
+    <div class="ach-list" id="achList"></div>
+  </section>
+  <button class="clear" id="reviewBtn">📅 مرور این هفته</button>
   <button class="clear" id="notifBtn" hidden>🔔 فعال‌سازی اعلان سیستم</button>
+  <p class="rules">استمرار: اولین کاری که هر روز انجام می‌دی بونوس می‌گیره (۲+ روز اول، ۴+ روز دوم پشت‌سرهم و همین‌طور تا سقف ۱۰+ در روز). هر ۵۰ امتیاز یک سورپرایز داره. روی جملهٔ انگیزشی بزن تا عوض بشه.</p>
   <div class="toasts" id="toasts" aria-live="polite"></div>
   <p class="rules">تایمر هر کار از لحظهٔ افزودنش شروع می‌شه و حداکثر ۲۴ ساعته. اگه زمان تموم بشه، کار خودکار «ناموفق» می‌شه و ۵− امتیاز می‌خوری.<br>جبران: کاری که اول «نشد» خورده و بعد انجام بشه، ۳+ بونوس هم می‌گیره.<br>تیک زدن: ۱۰+ امتیاز. دکمهٔ «نشد»: ۵− امتیاز. حذف کار، امتیازش رو برنمی‌گردونه.</p>
 </main>
@@ -166,10 +207,30 @@
   // امتیاز اهداف: کامل شدن (مثبت) و ناتمام ماندن تا پایان بازه (منفی)
   const GOAL_PTS = { week: 30, month: 100, year: 500 };
   const GOAL_FAIL = { week: -15, month: -50, year: -250 };
+  // رنگ‌های قابل انتخاب: [رنگ اصلی، رنگ نوشته روی آن، رنگ نوشته‌های ساده]؛ l = تم روشن، d = تم تاریک
+  const ACCENTS = {
+    green:  { fa: "سبز",    l: ["#15803d", "#ffffff", "#15803d"], d: ["#4ade80", "#0b1218", "#4ade80"] },
+    blue:   { fa: "آبی",    l: ["#1d4ed8", "#ffffff", "#1d4ed8"], d: ["#60a5fa", "#0b1218", "#60a5fa"] },
+    yellow: { fa: "زرد",    l: ["#eab308", "#1f2937", "#a16207"], d: ["#facc15", "#0b1218", "#facc15"] },
+    pink:   { fa: "صورتی",  l: ["#be185d", "#ffffff", "#be185d"], d: ["#f472b6", "#0b1218", "#f472b6"] },
+    red:    { fa: "قرمز",   l: ["#b91c1c", "#ffffff", "#b91c1c"], d: ["#f87171", "#0b1218", "#f87171"] },
+    orange: { fa: "نارنجی", l: ["#c2410c", "#ffffff", "#c2410c"], d: ["#fb923c", "#0b1218", "#fb923c"] }
+  };
   const COMEBACK_BONUS = 3; // بونوس جبران: کاری که اول ناموفق بوده و بعد انجام شده
 
   let tasks = [];
   let goals = [];
+  let log = [], ach = {}, stats = { done: 0 }, weekState = null; // رویدادها، دستاوردها، آمار و هفتهٔ جاری
+  try {
+    log = JSON.parse(localStorage.getItem("log") || "[]");
+    ach = JSON.parse(localStorage.getItem("ach") || "{}");
+    stats = JSON.parse(localStorage.getItem("stats") || '{"done":0}');
+    weekState = JSON.parse(localStorage.getItem("week") || "null");
+  } catch (e) {}
+  let accentName = "green";
+  try { accentName = localStorage.getItem("accent") || "green"; } catch (e) {}
+  let streak = { last: "", count: 0 };
+  try { streak = JSON.parse(localStorage.getItem("streak") || "null") || streak; } catch (e) {}
   let score = 0;
   let filter = "all";
 
@@ -180,9 +241,21 @@
   let stored = null;
   try { stored = localStorage.getItem("score"); } catch (e) {}
   score = stored !== null ? Number(stored) : tasks.reduce((s, t) => s + PTS[t.status], 0);
+  // آخرین مرحلهٔ ۵۰ امتیازی که سورپرایزش رو دیدی (برای امتیازهای قبلی، سورپرایز نمی‌ده)
+  let milestone = null;
+  try { milestone = localStorage.getItem("milestone"); } catch (e) {}
+  milestone = milestone !== null ? Number(milestone) : Math.floor(score / 50) * 50;
+  // اولین بار: کارهای انجام‌شدهٔ قبلی رو توی آمار حساب کن
+  try {
+    if (localStorage.getItem("stats") === null) {
+      tasks.forEach(t => { if (t.status === "done") { t.everDone = true; stats.done++; } });
+    }
+  } catch (e) {}
 
   function save() {
-    try { localStorage.setItem("tasks", JSON.stringify(tasks)); localStorage.setItem("score", String(score)); localStorage.setItem("goals", JSON.stringify(goals)); } catch (e) {}
+    try { localStorage.setItem("tasks", JSON.stringify(tasks)); localStorage.setItem("score", String(score)); localStorage.setItem("goals", JSON.stringify(goals)); localStorage.setItem("streak", JSON.stringify(streak)); localStorage.setItem("milestone", String(milestone));
+      localStorage.setItem("log", JSON.stringify(log)); localStorage.setItem("ach", JSON.stringify(ach));
+      localStorage.setItem("stats", JSON.stringify(stats)); localStorage.setItem("week", JSON.stringify(weekState)); } catch (e) {}
   }
 
   const list = document.getElementById("list");
@@ -200,6 +273,10 @@
     // اگه کاری که زمانش تموم شده رو برگردونی، بدون تایمر می‌شه (وگرنه دوباره فوری ناموفق می‌شد)
     if (next === "active" && t.due && t.due <= Date.now()) t.due = null;
     t.status = next;
+    unlog(t.id);
+    if (next === "done" || next === "failed") logEvent(next, t.id);
+    if (next === "done") onDone(t);
+    if (next === "done") touchStreak(); // انجام یک کار، استمرار امروز رو ثبت می‌کنه
     save(); render(true);
   }
 
@@ -240,6 +317,7 @@
       if (t.status === "active" && t.due && t.due <= now) {
         score += PTS.failed - PTS.active;
         t.status = "failed"; t.expired = true;
+        unlog(t.id); logEvent("failed", t.id);
         changed = true;
       }
     });
@@ -247,10 +325,12 @@
       if (g.status === "active" && g.end <= now) {
         score += GOAL_FAIL[g.period];
         g.status = "failed";
+        logEvent("goalFailed", g.id);
         changed = true;
       }
     });
     checkWarnings();
+    checkWeeklyReview();
     if (changed) { save(); render(true); }
   }
   setInterval(checkExpired, 1000);
@@ -295,10 +375,10 @@
   }
 
   // ---------- پیغام و هشدار ----------
-  function toast(msg) {
+  function toast(msg, cls) {
     const box = document.getElementById("toasts");
     const d = document.createElement("div");
-    d.className = "toast"; d.textContent = msg;
+    d.className = "toast" + (cls ? " " + cls : ""); d.textContent = msg;
     d.onclick = () => d.remove();
     box.append(d);
     setTimeout(() => d.remove(), 10000);
@@ -340,7 +420,8 @@
   function bump(g, delta) {
     if (g.status !== "active") return;
     g.progress = Math.max(0, Math.min(g.target, g.progress + delta));
-    if (g.progress >= g.target) { g.status = "done"; score += GOAL_PTS[g.period]; }
+    if (g.progress >= g.target) { g.status = "done"; score += GOAL_PTS[g.period];
+      logEvent("goalDone", g.id); unlock("goal1"); if (g.period === "year") unlock("year"); }
     save(); render(true);
   }
 
@@ -411,6 +492,7 @@
   }
   function applyTheme(mode) {
     document.documentElement.dataset.theme = mode;
+    applyAccent();
     themeBtn.textContent = mode === "dark" ? "☀️" : "🌙";
     themeBtn.setAttribute("aria-label", mode === "dark" ? "تم روشن" : "تم تاریک");
   }
@@ -420,6 +502,251 @@
     const next = currentTheme() === "dark" ? "light" : "dark";
     applyTheme(next);
     try { localStorage.setItem("theme", next); } catch (e) {}
+  };
+
+  // ---------- رنگ سایت ----------
+  function applyAccent() {
+    const a = ACCENTS[accentName] || ACCENTS.green;
+    const c = a[currentTheme() === "dark" ? "d" : "l"];
+    const st = document.documentElement.style;
+    st.setProperty("--accent", c[0]); st.setProperty("--accent-ink", c[1]); st.setProperty("--accent-fg", c[2]);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", a.l[0]);
+  }
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyAccent);
+
+  const palBtn = document.getElementById("palBtn");
+  const palBox = document.getElementById("palette");
+  function syncSwatches() {
+    palBox.querySelectorAll(".swatch").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === accentName));
+  }
+  Object.keys(ACCENTS).forEach(k => {
+    const b = document.createElement("button");
+    b.className = "swatch"; b.dataset.k = k; b.title = ACCENTS[k].fa;
+    b.style.background = ACCENTS[k].l[0];
+    b.setAttribute("aria-label", "رنگ " + ACCENTS[k].fa);
+    b.onclick = () => {
+      accentName = k;
+      try { localStorage.setItem("accent", k); } catch (e) {}
+      applyAccent(); syncSwatches();
+      palBox.hidden = true; palBtn.setAttribute("aria-expanded", "false");
+    };
+    palBox.append(b);
+  });
+  palBtn.onclick = () => { palBox.hidden = !palBox.hidden; palBtn.setAttribute("aria-expanded", String(!palBox.hidden)); };
+  document.addEventListener("click", e => {
+    if (!palBox.hidden && !palBox.contains(e.target) && e.target !== palBtn) { palBox.hidden = true; palBtn.setAttribute("aria-expanded", "false"); }
+  });
+  applyAccent(); syncSwatches();
+
+  // ---------- جمله‌های انگیزشی (هر کدوم رو خواستی عوض کن یا اضافه کن) ----------
+  const QUOTES = [
+    ["توانا بود هر که دانا بود", "فردوسی"],
+    ["قطره قطره جمع گردد وانگهی دریا شود", "ضرب‌المثل"],
+    ["سفر هزار فرسنگی با یک قدم آغاز می‌شود", "منسوب به لائوتسه"],
+    ["مهم نیست چقدر آهسته می‌روی، مهم این است که نایستی", "منسوب به کنفوسیوس"],
+    ["شروع خوب، نیمی از کار است", "ضرب‌المثل"],
+    ["کار امروز را به فردا نینداز", "ضرب‌المثل"],
+    ["آب که یک جا بماند، می‌گندد", "ضرب‌المثل"],
+    ["هر که نامخت از گذشت روزگار، نیز ناموزد ز هیچ آموزگار", "رودکی"],
+    ["گر صبر کنی ز غوره حلوا سازم", "ضرب‌المثل"]
+  ];
+  let qi = Math.floor(Math.random() * QUOTES.length);
+  const quoteEl = document.getElementById("quote");
+  function showQuote() {
+    const q = QUOTES[qi];
+    quoteEl.textContent = "«" + q[0] + "»";
+    const who = document.createElement("small");
+    who.textContent = "— " + q[1];
+    quoteEl.append(who);
+  }
+  function nextQuote() {
+    quoteEl.classList.add("fade");
+    setTimeout(() => { qi = (qi + 1) % QUOTES.length; showQuote(); quoteEl.classList.remove("fade"); }, 400);
+  }
+  quoteEl.onclick = nextQuote;       // با کلیک جملهٔ بعدی
+  setInterval(nextQuote, 30000);     // و هر ۳۰ ثانیه خودش عوض می‌شه
+  showQuote();
+
+  // ---------- استمرار ----------
+  function dayKey(d) { return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+  function yesterdayKey() { const n = new Date(); return dayKey(new Date(n.getFullYear(), n.getMonth(), n.getDate() - 1)); }
+  // تعداد روزهای پشت‌سرهم (اگه دیروز یا امروز کار انجام شده باشه)
+  function streakNow() {
+    return (streak.last === dayKey(new Date()) || streak.last === yesterdayKey()) ? streak.count : 0;
+  }
+  // اولین کار انجام‌شدهٔ هر روز بونوس استمرار می‌ده: ۲، ۴، ۶، ۸، ۱۰ و بعدش ۱۰ در روز
+  function touchStreak() {
+    const today = dayKey(new Date());
+    if (streak.last === today) return;
+    streak.count = streak.last === yesterdayKey() ? streak.count + 1 : 1;
+    streak.last = today;
+    if (streak.count >= 3) unlock("streak3");
+    if (streak.count >= 7) unlock("streak7");
+    const bonus = 2 * Math.min(streak.count, 5);
+    score += bonus;
+    notify("🔥 استمرار " + fmt(streak.count) + " روزه", "+" + fmt(bonus) + " امتیاز بونوس");
+  }
+  function renderStreak() {
+    const n = streakNow();
+    document.getElementById("streakLine").textContent = n
+      ? "🔥 استمرار: " + fmt(n) + " روز پشت‌سرهم"
+      : "🔥 امروز یک کار انجام بده تا استمرارت شروع بشه";
+  }
+
+  // ---------- سورپرایز هر ۵۰ امتیاز ----------
+  const BADGES = ["🌱 جوانه", "🥉 تلاشگر", "🥈 پیگیر", "🥇 قهرمان", "🏆 استاد", "👑 افسانه"];
+  function checkMilestone() {
+    const m = Math.floor(score / 50) * 50;
+    if (m >= 50 && m > milestone) { milestone = m; save(); surprise(m); }
+  }
+  function surprise(m) {
+    const badge = BADGES[Math.min(m / 50 - 1, BADGES.length - 1)];
+    const q = QUOTES[Math.floor(Math.random() * QUOTES.length)];
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const em = ["🎉", "✨", "🎊", "⭐"];
+      const count = m % 100 === 0 ? 60 : 36; // مضرب ۱۰۰: بارون بزرگ‌تر
+      for (let i = 0; i < count; i++) {
+        const c = document.createElement("span");
+        c.className = "confetti"; c.textContent = em[i % em.length];
+        c.style.left = Math.random() * 100 + "vw";
+        c.style.animationDuration = (2 + Math.random() * 2.5) + "s";
+        c.style.animationDelay = (Math.random() * 0.8) + "s";
+        document.body.append(c);
+        setTimeout(() => c.remove(), 5500);
+      }
+    }
+    const wrap = document.createElement("div");
+    wrap.className = "surprise"; wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-label", "سورپرایز");
+    const card = document.createElement("div"); card.className = "s-card";
+    const h = document.createElement("h2"); h.textContent = "🎉 " + fmt(m) + " امتیاز!";
+    const b = document.createElement("div"); b.className = "s-badge"; b.textContent = "نشان جدید: " + badge;
+    const t = document.createElement("p"); t.textContent = "«" + q[0] + "» — " + q[1];
+    const ok = document.createElement("button"); ok.className = "btn-add"; ok.textContent = "ممنون! ادامه می‌دم";
+    ok.style.padding = "8px 20px";
+    ok.onclick = () => wrap.remove();
+    card.append(h, b, t, ok); wrap.append(card); document.body.append(wrap);
+    ok.focus();
+  }
+
+  // ---------- پنجرهٔ کوچیک (برای مرور هفتگی) ----------
+  function popup(title, lines, text, btnText) {
+    const wrap = document.createElement("div");
+    wrap.className = "surprise"; wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-label", title);
+    const card = document.createElement("div"); card.className = "s-card";
+    const h = document.createElement("h2"); h.textContent = title;
+    const list = document.createElement("div"); list.className = "rv";
+    lines.forEach(l => { const d = document.createElement("div"); d.textContent = l; list.append(d); });
+    const p = document.createElement("p"); p.textContent = text;
+    const ok = document.createElement("button"); ok.className = "btn-add"; ok.textContent = btnText; ok.style.padding = "8px 20px";
+    ok.onclick = () => wrap.remove();
+    card.append(h, list, p, ok); wrap.append(card); document.body.append(wrap);
+    ok.focus();
+  }
+
+  // ---------- ثبت رویدادها ----------
+  function logEvent(k, id) {
+    log.push({ t: Date.now(), k: k, id: id });
+    const cut = Date.now() - 70 * 86400000; // فقط ۷۰ روز اخیر نگه داشته می‌شه
+    log = log.filter(e => e.t >= cut);
+  }
+  // اگه وضعیت یک کار عوض بشه، رویداد قبلیش (انجام یا ناموفق) پاک می‌شه
+  function unlog(id) { log = log.filter(e => !(e.id === id && (e.k === "done" || e.k === "failed"))); }
+
+  // ---------- نوار «تا نشان بعدی» ----------
+  function renderNext() {
+    const base = Math.max(0, Math.floor(score / 50) * 50);
+    const target = base + 50;
+    const pct = Math.max(0, Math.min(100, Math.round((score - base) / 50 * 100)));
+    document.querySelector("#nextBar i").style.width = pct + "%";
+    const b = BADGES[Math.min(target / 50 - 1, BADGES.length - 1)];
+    document.getElementById("nextTxt").textContent = fmt(Math.max(0, target - score)) + " امتیاز تا نشان «" + b + "» (" + fmt(target) + ")";
+  }
+
+  // ---------- دستاوردهای مخفی ----------
+  const ACH = {
+    first_done: ["👣 اولین قدم", "اولین کارت رو انجام دادی"],
+    ten_done:   ["🔟 ده‌تایی", "۱۰ کار مختلف رو انجام دادی"],
+    comeback:   ["🔁 بازگشت", "کاری که ناموفق شده بود رو انجام دادی"],
+    early:      ["🌅 سحرخیز", "قبل از ساعت ۸ صبح کاری رو تموم کردی"],
+    fast:       ["⚡ برق‌آسا", "کاری رو با بیش از ۷۵٪ زمان باقی‌مونده تموم کردی"],
+    perfect:    ["✨ روز بی‌نقص", "در یک روز ۳ کار انجام دادی و هیچ‌کدوم ناموفق نشد"],
+    streak3:    ["🔥 سه‌روزه", "۳ روز پشت‌سرهم کار انجام دادی"],
+    streak7:    ["🌋 هفتهٔ آتشین", "۷ روز پشت‌سرهم کار انجام دادی"],
+    goal1:      ["🎯 هدف‌گذار", "اولین هدفت رو کامل کردی"],
+    year:       ["🏔 قله", "یک هدف سالانه رو کامل کردی"]
+  };
+  function unlock(id) {
+    if (ach[id] || !ACH[id]) return;
+    ach[id] = Date.now();
+    save();
+    toast("🏅 دستاورد مخفی باز شد: " + ACH[id][0] + " — " + ACH[id][1], "ach");
+  }
+  // بعد از هر کار انجام‌شده بررسی می‌شه
+  function onDone(t) {
+    if (!t.everDone) { t.everDone = true; stats.done++; }
+    if (stats.done >= 1) unlock("first_done");
+    if (stats.done >= 10) unlock("ten_done");
+    if (t.comeback) unlock("comeback");
+    if (new Date().getHours() < 8) unlock("early");
+    if (t.due && t.due - Date.now() >= 0.75 * (t.due - t.id)) unlock("fast");
+    const today = dayKey(new Date());
+    const todays = log.filter(e => dayKey(new Date(e.t)) === today);
+    if (todays.filter(e => e.k === "done").length >= 3 && !todays.some(e => e.k === "failed")) unlock("perfect");
+  }
+  // دستاوردهای باز‌شده نمایش داده می‌شن؛ بقیه فقط شمارششون معلومه
+  function renderAch() {
+    const box = document.getElementById("achList");
+    box.innerHTML = "";
+    const ids = Object.keys(ACH);
+    const got = ids.filter(id => ach[id]);
+    got.forEach(id => {
+      const chip = document.createElement("div"); chip.className = "ach-chip";
+      chip.textContent = ACH[id][0];
+      const small = document.createElement("small"); small.textContent = ACH[id][1];
+      chip.append(small); box.append(chip);
+    });
+    const left = ids.length - got.length;
+    const note = document.createElement("div"); note.className = "g-meta";
+    note.textContent = left ? "🔒 " + fmt(left) + " دستاورد مخفی دیگه هست" : "همهٔ دستاوردها رو باز کردی! 🏆";
+    box.append(note);
+  }
+
+  // ---------- مرور هفتگی ----------
+  function showReview(from, to, title, net) {
+    const ev = log.filter(e => e.t >= from && e.t < to);
+    const count = k => ev.filter(e => e.k === k).length;
+    const done = count("done"), failed = count("failed"), gd = count("goalDone"), gf = count("goalFailed");
+    const days = new Set(ev.filter(e => e.k === "done").map(e => dayKey(new Date(e.t)))).size;
+    const lines = [
+      "✅ کار انجام‌شده: " + fmt(done),
+      "❌ کار ناموفق: " + fmt(failed),
+      "🎯 هدف کامل‌شده: " + fmt(gd) + (gf ? " | ناتمام: " + fmt(gf) : ""),
+      "📆 روزهای فعال: " + fmt(days) + " از ۷",
+      "🔥 استمرار فعلی: " + fmt(streakNow()) + " روز",
+      "⭐ تغییر امتیاز: " + (net > 0 ? "+" : "") + fmt(net)
+    ];
+    let msg;
+    if (done + gd + failed === 0) msg = "چیزی ثبت نشد. یک کار کوچیک اضافه کن و از همین امروز شروع کن.";
+    else if (done > 0 && done >= failed * 2) msg = "هفتهٔ عالی‌ای بود! کدوم کار بیشتر برات ارزش داشت؟";
+    else if (done >= failed) msg = "هفتهٔ متعادلی بود. کدوم کار رو می‌خوای هفتهٔ بعد بهتر انجام بدی؟";
+    else msg = "هفتهٔ سختی بود، ولی برگشتی. کارها رو کوچیک‌تر کن تا تمومشون کنی.";
+    popup(title, lines, msg, "باشه");
+  }
+  // وقتی هفتهٔ جدید (شنبه) شروع شد، مرور هفتهٔ قبل رو نشون می‌ده
+  function checkWeeklyReview() {
+    const ws = periodRange("week")[0];
+    if (!weekState) { weekState = { start: ws, score: score }; save(); return; }
+    if (weekState.start < ws) {
+      const long = ws - weekState.start > 10 * 86400000;
+      showReview(weekState.start, ws, long ? "مرور دورهٔ نبودنت" : "مرور هفتهٔ گذشته", score - weekState.score);
+      weekState = { start: ws, score: score };
+      save();
+    }
+  }
+  document.getElementById("reviewBtn").onclick = () => {
+    const ws = periodRange("week")[0];
+    showReview(ws, Date.now() + 1, "مرور این هفته تا الان", score - (weekState ? weekState.score : score));
   };
 
   function render(animate) {
@@ -470,7 +797,11 @@
     document.getElementById("count").textContent = fmt(tasks.filter(t => t.status === "active").length) + " کار در انتظار";
     document.getElementById("scoreVal").textContent = fmt(score);
     renderGoals();
+    renderStreak();
+    renderNext();
+    renderAch();
     tick();
+    if (animate) checkMilestone();
     scoreBox.classList.toggle("pos", score > 0);
     scoreBox.classList.toggle("neg", score < 0);
     if (animate) {
