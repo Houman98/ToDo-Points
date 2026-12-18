@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>لیست کارها</title>
-<meta name="claude:search" content="A Persian right-to-left to-do list with a points game. Finishing a task earns points, marking a task as failed costs points, and the running total sits in the top right corner. Each task can have an optional countdown timer of up to 24 hours. Tasks and score are remembered in the browser. Green and white look with a button to switch between light and dark themes.">
+<meta name="claude:search" content="A Persian right-to-left to-do list with a points game. Finishing a task earns points, marking a task as failed costs points, and the running total sits in the top right corner. Each task can have an optional countdown timer of up to 24 hours, and there are weekly, monthly and yearly goals with progress bars. Low-time warnings appear when a quarter of the time is left. Tasks and score are remembered in the browser. Green and white look with a button to switch between light and dark themes.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#15803d">
 <link rel="manifest" href="manifest.json">
@@ -81,6 +81,26 @@
   .clock { font-size: .85rem; font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
   .clock.late { color: var(--bad); font-weight: 600; }
   .theme-btn { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); left: 12px; z-index: 5; width: 44px; height: 44px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font-size: 1.2rem; line-height: 1; }
+  /* هشدار و اهداف */
+  :root { --warn: #b45309; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --warn: #fbbf24; } }
+  :root[data-theme="dark"] { --warn: #fbbf24; }
+  .clock.warn { color: var(--warn); font-weight: 600; }
+  .goals { margin-top: 32px; }
+  .goals h2 { font-size: 1.3rem; margin: 0 0 12px; }
+  .goal-add { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .goal-add input[type="text"] { flex: 1 1 100%; }
+  li.goal { align-items: flex-start; }
+  .g-main { flex: 1; min-width: 0; }
+  .g-title { word-break: break-word; }
+  .g-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: .85rem; color: var(--muted); }
+  .badge { background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; }
+  .bar { height: 6px; background: var(--line); border-radius: 999px; margin-top: 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); }
+  .step { width: 32px; height: 32px; border-radius: 8px; border: 1.5px solid var(--line); background: transparent; color: var(--ink); }
+  li.goal.failed .g-title { color: var(--muted); }
+  .toasts { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); z-index: 20; display: flex; flex-direction: column; gap: 8px; width: min(92vw, 420px); }
+  .toast { background: var(--ink); color: var(--bg); padding: 10px 14px; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,.25); cursor: pointer; }
   .rules { margin-top: 20px; color: var(--muted); font-size: .85rem; }
 </style>
 </head>
@@ -120,27 +140,49 @@
     <span id="count"></span>
     <button class="clear" id="clearBtn">پاک کردن کارهای تمام‌شده</button>
   </footer>
+  <section class="goals" aria-labelledby="goalsH">
+    <h2 id="goalsH">اهداف</h2>
+    <div class="goal-add">
+      <input type="text" id="goalText" placeholder="مثلاً: ۴ کتاب بخونم" aria-label="هدف جدید">
+      <select id="goalPeriod" aria-label="بازه">
+        <option value="week">هفتگی</option>
+        <option value="month">ماهانه</option>
+        <option value="year">سالانه</option>
+      </select>
+      <input type="number" id="goalTarget" min="1" step="1" value="1" aria-label="تعداد هدف">
+      <button class="btn-add" id="goalAdd">افزودن هدف</button>
+    </div>
+    <ul id="goalList"></ul>
+    <p class="rules">بازه‌ها شمسی‌ان (هفته از شنبه). تکمیل هدف: هفتگی ۳۰+، ماهانه ۱۰۰+، سالانه ۵۰۰+. اگه تا پایان بازه کامل نشه: ۱۵−، ۵۰−، ۲۵۰−. وقتی یک‌چهارم کل زمان یک کار یا هدف مونده باشه، هشدار می‌گیری.</p>
+  </section>
+  <button class="clear" id="notifBtn" hidden>🔔 فعال‌سازی اعلان سیستم</button>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
   <p class="rules">تایمر هر کار از لحظهٔ افزودنش شروع می‌شه و حداکثر ۲۴ ساعته. اگه زمان تموم بشه، کار خودکار «ناموفق» می‌شه و ۵− امتیاز می‌خوری.<br>جبران: کاری که اول «نشد» خورده و بعد انجام بشه، ۳+ بونوس هم می‌گیره.<br>تیک زدن: ۱۰+ امتیاز. دکمهٔ «نشد»: ۵− امتیاز. حذف کار، امتیازش رو برنمی‌گردونه.</p>
 </main>
 
 <script>
   // ۱) امتیاز هر وضعیت. اگه خواستی عددها رو اینجا عوض کن.
   const PTS = { active: 0, done: 10, failed: -5 };
+  // امتیاز اهداف: کامل شدن (مثبت) و ناتمام ماندن تا پایان بازه (منفی)
+  const GOAL_PTS = { week: 30, month: 100, year: 500 };
+  const GOAL_FAIL = { week: -15, month: -50, year: -250 };
   const COMEBACK_BONUS = 3; // بونوس جبران: کاری که اول ناموفق بوده و بعد انجام شده
 
   let tasks = [];
+  let goals = [];
   let score = 0;
   let filter = "all";
 
   // ۲) خوندن اطلاعات ذخیره‌شده (کارهای قدیمی با done=true رو هم به وضعیت جدید تبدیل می‌کنیم)
   try { tasks = JSON.parse(localStorage.getItem("tasks") || "[]"); } catch (e) { tasks = []; }
   tasks.forEach(t => { if (!t.status) t.status = t.done ? "done" : "active"; delete t.done; });
+  try { goals = JSON.parse(localStorage.getItem("goals") || "[]"); } catch (e) { goals = []; }
   let stored = null;
   try { stored = localStorage.getItem("score"); } catch (e) {}
   score = stored !== null ? Number(stored) : tasks.reduce((s, t) => s + PTS[t.status], 0);
 
   function save() {
-    try { localStorage.setItem("tasks", JSON.stringify(tasks)); localStorage.setItem("score", String(score)); } catch (e) {}
+    try { localStorage.setItem("tasks", JSON.stringify(tasks)); localStorage.setItem("score", String(score)); localStorage.setItem("goals", JSON.stringify(goals)); } catch (e) {}
   }
 
   const list = document.getElementById("list");
@@ -170,7 +212,8 @@
   function fmtClock(ms) {
     const s = Math.floor(Math.abs(ms) / 1000);
     const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
-    return [h, m, sec].map(n => String(n).padStart(2, "0")).join(":");
+    const hms = [h % 24, m, sec].map(n => String(n).padStart(2, "0")).join(":");
+    return h >= 24 ? Math.floor(h / 24) + " روز و " + hms : hms;
   }
 
   // هر ثانیه همهٔ ساعت‌های روی صفحه را به‌روز می‌کند (بدون ساختن دوبارهٔ لیست)
@@ -180,6 +223,7 @@
       if (left > 0) {
         el.textContent = "⏱ " + toFa(fmtClock(left));
         el.classList.remove("late");
+        el.classList.toggle("warn", left <= Number(el.dataset.total) / 4);
       } else {
         el.textContent = "⏰ دیرکرد " + toFa(fmtClock(left));
         el.classList.add("late");
@@ -199,9 +243,166 @@
         changed = true;
       }
     });
+    goals.forEach(g => {
+      if (g.status === "active" && g.end <= now) {
+        score += GOAL_FAIL[g.period];
+        g.status = "failed";
+        changed = true;
+      }
+    });
+    checkWarnings();
     if (changed) { save(); render(true); }
   }
   setInterval(checkExpired, 1000);
+
+  // ---------- اهداف ----------
+  const PERIOD_FA = { week: "هفتگی", month: "ماهانه", year: "سالانه" };
+
+  // تاریخ شمسی یک روز (سال، ماه، روز) از خود مرورگر
+  function pParts(d) {
+    const o = {};
+    new Intl.DateTimeFormat("en-u-ca-persian", { year: "numeric", month: "numeric", day: "numeric" })
+      .formatToParts(d).forEach(p => { o[p.type] = parseInt(p.value, 10); });
+    return o;
+  }
+
+  // شروع و پایان بازهٔ فعلی: هفته از شنبه، ماه و سال شمسی
+  function periodRange(period) {
+    const now = new Date();
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const next = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+    if (period === "week") {
+      const st = next(day, -((day.getDay() + 1) % 7));
+      return [st.getTime(), next(st, 7).getTime()];
+    }
+    const key = period === "month" ? "month" : "year";
+    const base = pParts(day)[key];
+    if (isNaN(base)) return [day.getTime(), next(day, period === "month" ? 30 : 365).getTime()];
+    let st = day, en = next(day, 1);
+    for (let i = 0; i < 400 && pParts(next(st, -1))[key] === base; i++) st = next(st, -1);
+    for (let i = 0; i < 400 && pParts(en)[key] === base; i++) en = next(en, 1);
+    return [st.getTime(), en.getTime()];
+  }
+
+  // مدت باقی‌مونده به زبان ساده
+  function niceLeft(ms) {
+    const m = Math.round(ms / 60000);
+    if (m < 60) return fmt(m) + " دقیقه";
+    const h = Math.floor(m / 60);
+    if (h < 24) return fmt(h) + " ساعت" + (m % 60 ? " و " + fmt(m % 60) + " دقیقه" : "");
+    const d = Math.floor(h / 24);
+    return fmt(d) + " روز" + (h % 24 ? " و " + fmt(h % 24) + " ساعت" : "");
+  }
+
+  // ---------- پیغام و هشدار ----------
+  function toast(msg) {
+    const box = document.getElementById("toasts");
+    const d = document.createElement("div");
+    d.className = "toast"; d.textContent = msg;
+    d.onclick = () => d.remove();
+    box.append(d);
+    setTimeout(() => d.remove(), 10000);
+  }
+  // همیشه پیغام داخل صفحه؛ اگه اجازه داده باشی، اعلان سیستم هم می‌فرسته
+  function notify(title, body) {
+    toast(title + " — " + body);
+    try {
+      if ("Notification" in window && Notification.permission === "granted" && navigator.serviceWorker) {
+        navigator.serviceWorker.ready.then(r => r.showNotification(title, { body: body, icon: "icon.svg", tag: title + body }));
+      }
+    } catch (e) {}
+  }
+
+  // وقتی یک‌چهارم کل زمان یک کار یا هدف مونده باشه، یک بار هشدار می‌ده
+  function checkWarnings() {
+    const now = Date.now();
+    let any = false;
+    tasks.forEach(t => {
+      if (t.status !== "active" || !t.due || t.warned) return;
+      const left = t.due - now;
+      if (left > 0 && left <= (t.due - t.id) / 4) {
+        t.warned = true; any = true;
+        notify("⏳ زمانت کم شده", "«" + t.text + "»: " + niceLeft(left) + " مونده");
+      }
+    });
+    goals.forEach(g => {
+      if (g.status !== "active" || g.warned) return;
+      const left = g.end - now;
+      if (left > 0 && left <= (g.end - g.start) / 4) {
+        g.warned = true; any = true;
+        notify("⏳ زمان هدف کم شده", "«" + g.text + "»: " + niceLeft(left) + " مونده (" + fmt(g.progress) + " از " + fmt(g.target) + ")");
+      }
+    });
+    if (any) save();
+  }
+
+  // تغییر پیشرفت هدف (+۱ یا ۱−)
+  function bump(g, delta) {
+    if (g.status !== "active") return;
+    g.progress = Math.max(0, Math.min(g.target, g.progress + delta));
+    if (g.progress >= g.target) { g.status = "done"; score += GOAL_PTS[g.period]; }
+    save(); render(true);
+  }
+
+  function renderGoals() {
+    const ul = document.getElementById("goalList");
+    ul.innerHTML = "";
+    if (goals.length === 0) { ul.innerHTML = '<li class="empty">هنوز هدفی نذاشتی.</li>'; return; }
+    goals.forEach(g => {
+      const li = document.createElement("li");
+      li.className = "goal " + g.status;
+      const main = document.createElement("div"); main.className = "g-main";
+      const title = document.createElement("div"); title.className = "g-title"; title.textContent = g.text;
+      const meta = document.createElement("div"); meta.className = "g-meta";
+      const badge = document.createElement("span"); badge.className = "badge"; badge.textContent = PERIOD_FA[g.period];
+      const prog = document.createElement("span"); prog.textContent = fmt(g.progress) + " از " + fmt(g.target);
+      meta.append(badge, prog);
+      if (g.status === "active") {
+        const c = document.createElement("span"); c.className = "clock";
+        c.dataset.due = g.end; c.dataset.total = g.end - g.start;
+        meta.append(c);
+      } else {
+        const pts = document.createElement("span"); pts.className = "pts";
+        pts.textContent = g.status === "done" ? "+" + fmt(GOAL_PTS[g.period]) : fmt(GOAL_FAIL[g.period]) + " ⏰ زمانش تموم شد";
+        meta.append(pts);
+      }
+      const bar = document.createElement("div"); bar.className = "bar";
+      const fill = document.createElement("i"); fill.style.width = Math.round(g.progress / g.target * 100) + "%";
+      bar.append(fill);
+      main.append(title, meta, bar);
+      li.append(main);
+      if (g.status === "active") {
+        const minus = document.createElement("button"); minus.className = "step"; minus.textContent = "−";
+        minus.setAttribute("aria-label", "یکی کم کن"); minus.onclick = () => bump(g, -1);
+        const plus = document.createElement("button"); plus.className = "step"; plus.textContent = "+";
+        plus.setAttribute("aria-label", "یکی اضافه کن"); plus.onclick = () => bump(g, 1);
+        li.append(minus, plus);
+      }
+      const del = document.createElement("button");
+      del.className = "del"; del.textContent = "✕"; del.setAttribute("aria-label", "حذف هدف");
+      del.onclick = () => { goals = goals.filter(x => x.id !== g.id); save(); render(); };
+      li.append(del);
+      ul.append(li);
+    });
+  }
+
+  document.getElementById("goalAdd").onclick = () => {
+    const box = document.getElementById("goalText");
+    const text = box.value.trim();
+    if (!text) return;
+    const period = document.getElementById("goalPeriod").value;
+    const target = Math.max(1, Math.floor(Number(document.getElementById("goalTarget").value) || 1));
+    const range = periodRange(period);
+    goals.unshift({ id: Date.now(), text: text, period: period, start: range[0], end: range[1], target: target, progress: 0, status: "active", warned: false });
+    box.value = ""; save(); render();
+  };
+
+  // دکمهٔ فعال‌سازی اعلان سیستم
+  const notifBtn = document.getElementById("notifBtn");
+  function syncNotifBtn() { notifBtn.hidden = !("Notification" in window) || Notification.permission !== "default"; }
+  notifBtn.onclick = () => { Notification.requestPermission().then(syncNotifBtn); };
+  syncNotifBtn();
+
 
   // تم: اگه قبلاً انتخاب کرده بودی همون، وگرنه تم سیستم. دکمهٔ بالا سمت چپ بین روشن و تاریک جابه‌جا می‌کنه
   const themeBtn = document.getElementById("themeBtn");
@@ -258,7 +459,7 @@
       // اگه کار تایمر داره و هنوز در انتظاره، ساعتش رو نشون بده
       if (t.due && t.status === "active") {
         const clock = document.createElement("span");
-        clock.className = "clock"; clock.dataset.due = t.due;
+        clock.className = "clock"; clock.dataset.due = t.due; clock.dataset.total = t.due - t.id;
         li.append(clock);
       }
       if (t.status !== "done") li.append(fail);
@@ -268,6 +469,7 @@
 
     document.getElementById("count").textContent = fmt(tasks.filter(t => t.status === "active").length) + " کار در انتظار";
     document.getElementById("scoreVal").textContent = fmt(score);
+    renderGoals();
     tick();
     scoreBox.classList.toggle("pos", score > 0);
     scoreBox.classList.toggle("neg", score < 0);
