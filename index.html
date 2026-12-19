@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>لیست کارها</title>
-<meta name="claude:search" content="A Persian right-to-left to-do list with a points game. Finishing a task earns points, marking a task as failed costs points, and the running total sits in the top right corner. Each task can have an optional countdown timer of up to 24 hours, and there are weekly, monthly and yearly goals with progress bars. Low-time warnings appear when a quarter of the time is left. There is a colour picker, daily streak bonuses, a celebration every 50 points and rotating motivational quotes. It also has hidden achievements, a progress bar to the next badge and a weekly review pop-up. Tasks and score are remembered in the browser. Green and white look with a button to switch between light and dark themes.">
+<meta name="claude:search" content="A Persian right-to-left to-do list with a points game. Finishing a task earns points, marking a task as failed costs points, and the running total sits in the top right corner. Each task can have an optional countdown timer of up to 24 hours, and there are weekly, monthly and yearly goals with progress bars. Low-time warnings appear when a quarter of the time is left. There is a colour picker, daily streak bonuses, a celebration every 50 points and rotating motivational quotes. It also has hidden achievements, a progress bar to the next badge and a weekly review pop-up. A help button opens a pop-up guide that explains every part. A mountain banner shows a climber moving up Iranian peaks, starting with Sir Dagh near Urmia and ending with Damavand. Tasks and score are remembered in the browser. Green and white look with a button to switch between light and dark themes.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#15803d">
 <link rel="manifest" href="manifest.json">
@@ -99,6 +99,28 @@
   .s-card h2 { margin: 0 0 8px; }
   .s-badge { font-size: 1.3rem; font-weight: 800; color: var(--accent-fg, var(--accent)); margin: 8px 0; }
   .s-card p { color: var(--muted); }
+  /* بنر صعود */
+  .climb { margin: 0 0 16px; background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .climb svg { display: block; width: 100%; height: auto; }
+  .climb-info { padding: 10px 14px 14px; }
+  .climb-title { font-weight: 800; }
+  .climb-sub { font-size: .9rem; color: var(--muted); }
+  .climb .bar { margin-top: 8px; }
+  .sv-acc { fill: var(--accent); }
+  .sv-acc-st { fill: none; stroke: var(--accent); }
+  .sv-camp { fill: #f8fafc; stroke: var(--accent); stroke-width: 3; }
+  .sv-camp.on { fill: var(--accent); }
+  /* راهنما */
+  .help-btn { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); left: 116px; z-index: 5; height: 44px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; }
+  .surprise[hidden] { display: none; }
+  .help-card { text-align: start; max-width: 520px; width: 100%; max-height: 85vh; overflow: auto; }
+  .help-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .help-top h2 { margin: 0; }
+  .help-card details { border-top: 1px solid var(--line); padding: 8px 0; }
+  .help-card summary { cursor: pointer; font-weight: 600; }
+  .help-card details p, .help-card details ul { color: var(--muted); margin: 6px 0; font-size: .95rem; }
+  .help-card ul { background: none; border: 0; border-radius: 0; padding-inline-start: 20px; list-style: disc; }
+  .help-card li { display: list-item; border: 0; padding: 2px 0; }
   /* نوار نشان بعدی، دستاوردها، مرور */
   .next { margin: -4px 0 14px; font-size: .85rem; color: var(--muted); }
   .next .bar { margin-top: 4px; }
@@ -138,12 +160,33 @@
 <button class="theme-btn" id="themeBtn" aria-label="تغییر تم"></button>
 <button class="theme-btn pal-btn" id="palBtn" aria-label="تغییر رنگ سایت" aria-expanded="false">🎨</button>
 <div class="palette" id="palette" hidden></div>
+<button class="help-btn" id="helpBtn" aria-haspopup="dialog">راهنما</button>
 <main>
   <h1>لیست کارها</h1>
   <p class="sub">کار رو انجام بده و امتیاز بگیر. اگه نشد، امتیاز منفی می‌خوری.</p>
 
   <p class="streak" id="streakLine"></p>
-  <div class="next" id="nextBar"><span id="nextTxt"></span><div class="bar"><i></i></div></div>
+  <div class="climb" id="climb">
+    <svg viewBox="0 40 680 300" role="img" aria-label="مسیر صعود قله">
+      <circle cx="530" cy="120" r="48" class="sv-acc-st" stroke-width="6" opacity="0.55"/>
+      <circle cx="530" cy="120" r="31" class="sv-acc-st" stroke-width="6" opacity="0.7"/>
+      <circle cx="530" cy="120" r="14" class="sv-acc" opacity="0.9"/>
+      <path d="M0 300 L90 220 L150 255 L240 175 L330 260 L420 200 L520 270 L610 215 L680 255 L680 340 L0 340 Z" fill="#94a3b8" opacity="0.35"/>
+      <path d="M0 320 L120 250 L200 290 L300 230 L400 300 L500 245 L600 295 L680 270 L680 340 L0 340 Z" fill="#64748b" opacity="0.55"/>
+      <path d="M110 340 L225 200 L262 160 L300 95 L340 150 L372 175 L470 340 Z" fill="#475569"/>
+      <path d="M300 95 L340 150 L328 156 L314 143 L300 162 L286 145 L272 154 L262 160 Z" fill="#f8fafc"/>
+      <path id="routePath" d="M262 336 C230 300 320 290 275 255 C245 232 322 222 290 195 C270 178 312 170 300 108" fill="none" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 9"/>
+      <g id="camps"></g>
+      <line x1="300" y1="95" x2="300" y2="60" stroke="#64748b" stroke-width="3" stroke-linecap="round"/>
+      <path d="M300 60 L334 71 L300 82 Z" class="sv-acc"/>
+      <g id="climber"><circle r="9" class="sv-acc" stroke="#ffffff" stroke-width="3"/><circle cy="-1" r="3" fill="#ffffff"/></g>
+    </svg>
+    <div class="climb-info">
+      <div class="climb-title" id="climbTitle"></div>
+      <div class="climb-sub" id="climbSub"></div>
+      <div class="bar"><i id="climbBar"></i></div>
+    </div>
+  </div>
   <blockquote class="quote" id="quote" title="جملهٔ بعدی"></blockquote>
 
   <div class="add">
@@ -196,7 +239,77 @@
   </section>
   <button class="clear" id="reviewBtn">📅 مرور این هفته</button>
   <button class="clear" id="notifBtn" hidden>🔔 فعال‌سازی اعلان سیستم</button>
-  <p class="rules">استمرار: اولین کاری که هر روز انجام می‌دی بونوس می‌گیره (۲+ روز اول، ۴+ روز دوم پشت‌سرهم و همین‌طور تا سقف ۱۰+ در روز). هر ۵۰ امتیاز یک سورپرایز داره. روی جملهٔ انگیزشی بزن تا عوض بشه.</p>
+  <p class="rules">استمرار: اولین کاری که هر روز انجام می‌دی بونوس می‌گیره (۲+ روز اول، ۴+ روز دوم پشت‌سرهم و همین‌طور تا سقف ۱۰+ در روز). هر کمپ و هر قله سورپرایز داره. روی جملهٔ انگیزشی بزن تا عوض بشه.</p>
+  <div class="surprise" id="helpBox" hidden role="dialog" aria-modal="true" aria-labelledby="helpH">
+    <div class="s-card help-card">
+      <div class="help-top">
+        <h2 id="helpH">راهنما</h2>
+        <button class="clear" id="helpClose">✕ بستن</button>
+      </div>
+      <details open>
+        <summary>۱) شروع سریع</summary>
+        <p>یک کار بنویس و «افزودن» بزن (یا Enter). وقتی انجامش دادی تیکش بزن و امتیاز بگیر. اگه نتونستی، «نشد» بزن. بالا سمت راست مجموع امتیازت رو می‌بینی.</p>
+      </details>
+      <details>
+        <summary>۲) کارها</summary>
+        <ul>
+          <li>تیک زدن کار: ۱۰+ امتیاز. برداشتن تیک، امتیازش رو برمی‌گردونه.</li>
+          <li>دکمهٔ «نشد»: ۵− امتیاز. دکمهٔ «برگردان» کار رو به حالت «در انتظار» برمی‌گردونه و جریمه رو پس می‌ده.</li>
+          <li>جبران: کاری که اول «نشد» خورده و بعد انجام بشه، ۳+ بونوس هم می‌گیره.</li>
+          <li>حذف کار (✕) یا «پاک کردن کارهای تمام‌شده» امتیاز رو تغییر نمی‌ده.</li>
+          <li>فیلترها: همه، در انتظار، انجام‌شده، ناموفق.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>۳) تایمر کارها</summary>
+        <p>موقع افزودن کار می‌تونی تایمر بذاری: «یک روز» یا «ساعت دلخواه» (از ۱۵ دقیقه تا ۲۴ ساعت؛ مثلاً ۱٫۵ یعنی یک ساعت و نیم). تایمر از لحظهٔ افزودن شروع می‌شه. وقتی یک‌چهارم کل زمان مونده باشه، ساعت نارنجی می‌شه و یک هشدار میاد. اگه زمان تموم بشه، کار خودکار «ناموفق» می‌شه و ۵− امتیاز می‌خوری. با «برگردان»، کار بدون تایمر برمی‌گرده.</p>
+      </details>
+      <details>
+        <summary>۴) اهداف</summary>
+        <p>برای کارهای بلندمدت‌تر: عنوان، بازه (هفتگی، ماهانه، سالانه) و تعداد هدف رو بده، مثلاً «۴ کتاب بخونم» با عدد ۴. با دکمه‌های + و − پیشرفت رو ثبت کن.</p>
+        <ul>
+          <li>بازه‌ها شمسی‌ان: هفته از شنبه تا جمعه، ماه و سال شمسی.</li>
+          <li>کامل شدن: هفتگی ۳۰+، ماهانه ۱۰۰+، سالانه ۵۰۰+.</li>
+          <li>اگه تا پایان بازه کامل نشه: ۱۵−، ۵۰−، ۲۵۰−.</li>
+          <li>وقتی یک‌چهارم زمان بازه مونده باشه، هشدار می‌گیری. حذف هدف امتیاز رو تغییر نمی‌ده.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>۵) استمرار 🔥</summary>
+        <p>هر روز اولین کاری که انجام بدی بونوس استمرار می‌گیره: روز اول ۲+، روز دوم پشت‌سرهم ۴+ و همین‌طور تا سقف ۱۰+ در روز. اگه یک روز هیچ کاری انجام ندی، شمارش از نو شروع می‌شه (جریمه‌ای نداره). بونوس هر روز فقط یک بار داده می‌شه و با برداشتن تیک پس گرفته نمی‌شه.</p>
+      </details>
+      <details>
+        <summary>۶) صعود قله‌ها 🏔</summary>
+        <p>بالای صفحه یک کوهنورد کوچیک روی مسیر قله بالا می‌ره. هر امتیازی که می‌گیری یک قدم جلوتره. قله‌ها به ترتیب: سیر داغی (ارومیه)، سهند، دنا، سبلان، علم‌کوه و در آخر دماوند. هر قله ۳ کمپ داره؛ رسیدن به هر کمپ یک پیغام و رسیدن به قله یک جشن داره.</p>
+        <ul>
+          <li>امتیاز لازم برای فتح قله‌ها: سیر داغی ۱۰۰، سهند ۳۰۰، دنا ۸۰۰، سبلان ۱٬۵۰۰، علم‌کوه ۲٬۵۰۰، دماوند ۴٬۰۰۰ (امتیاز تجمعی).</li>
+          <li>ارتفاع تو برابر با بالاترین امتیازیه که تا حالا بهش رسیدی و هیچ‌وقت پایین نمیاد.</li>
+          <li>اگه کاری ناموفق بشه یا زمانش تموم بشه، توی کمپ استراحت می‌کنی: امتیازت کم می‌شه ولی جایی که رسیدی سر جاشه. برای ادامه باید اون امتیاز رو جبران کنی؛ متن زیر بنر می‌گه چقدر مونده.</li>
+          <li>ارتفاع به متر فقط وقتی نشون داده می‌شه که ارتفاع قله‌ها تأیید شده باشه و تقریبیه.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>۷) دستاوردهای مخفی 🏅</summary>
+        <p>چند دستاورد مخفی وجود داره که از قبل نمی‌گیم چین. هر وقت یکی رو باز کنی، یک پیغام میاد و توی بخش «دستاوردها» ثبت می‌شه. شمارش بقیه رو هم اونجا می‌بینی.</p>
+      </details>
+      <details>
+        <summary>۸) مرور هفتگی 📅</summary>
+        <p>با شروع هر هفتهٔ جدید (شنبه)، اولین باری که اپ رو باز کنی خلاصهٔ هفتهٔ قبل نشون داده می‌شه: کارهای انجام‌شده و ناموفق، اهداف، روزهای فعال و تغییر امتیاز. با دکمهٔ «مرور این هفته» پایین صفحه هم هر وقت بخوای وضعیت همین هفته رو می‌بینی.</p>
+      </details>
+      <details>
+        <summary>۹) هشدارها و اعلان 🔔</summary>
+        <p>هشدارها به‌صورت پیغام داخل صفحه نشون داده می‌شن. با دکمهٔ «فعال‌سازی اعلان سیستم» (اگه دیدیش) می‌تونی اعلان گوشی هم بگیری. چون اپ سرور نداره، هشدار فقط وقتی کار می‌کنه که اپ باز باشه یا توی پس‌زمینه. اگه کاملاً بسته باشه، با اولین باز کردن همه‌چیز (مثل ناموفق شدن کارهایی که زمانشون تموم شده) اعمال می‌شه. روی آیفون، اعلان فقط وقتی کار می‌کنه که اپ به صفحهٔ اصلی اضافه شده باشه.</p>
+      </details>
+      <details>
+        <summary>۱۰) ظاهر</summary>
+        <p>🎨 رنگ سایت رو عوض می‌کنه (سبز، آبی، زرد، صورتی، قرمز، نارنجی). 🌙/☀️ بین تم تاریک و روشن جابه‌جا می‌شه. روی جملهٔ انگیزشی بزن تا جملهٔ بعدی بیاد.</p>
+      </details>
+      <details>
+        <summary>۱۱) اطلاعات تو و نصب اپ</summary>
+        <p>همهٔ کارها، امتیازها و تنظیمات فقط توی همین مرورگر و همین دستگاه ذخیره می‌شن. با پاک کردن اطلاعات مرورگر از بین می‌رن و بین دستگاه‌ها یا دوستات به اشتراک گذاشته نمی‌شن. فعلاً دکمهٔ پشتیبان‌گیری نداریم. برای نصب روی گوشی از منوی مرورگر «Add to Home screen» یا «Install app» رو بزن.</p>
+      </details>
+    </div>
+  </div>
   <div class="toasts" id="toasts" aria-live="polite"></div>
   <p class="rules">تایمر هر کار از لحظهٔ افزودنش شروع می‌شه و حداکثر ۲۴ ساعته. اگه زمان تموم بشه، کار خودکار «ناموفق» می‌شه و ۵− امتیاز می‌خوری.<br>جبران: کاری که اول «نشد» خورده و بعد انجام بشه، ۳+ بونوس هم می‌گیره.<br>تیک زدن: ۱۰+ امتیاز. دکمهٔ «نشد»: ۵− امتیاز. حذف کار، امتیازش رو برنمی‌گردونه.</p>
 </main>
@@ -216,6 +329,16 @@
     red:    { fa: "قرمز",   l: ["#b91c1c", "#ffffff", "#b91c1c"], d: ["#f87171", "#0b1218", "#f87171"] },
     orange: { fa: "نارنجی", l: ["#c2410c", "#ffffff", "#c2410c"], d: ["#fb923c", "#0b1218", "#fb923c"] }
   };
+  // قله‌ها از پایین به بالا. at = امتیاز تجمعی لازم برای فتح قله. h = ارتفاع تقریبی (متر)؛ null یعنی ارتفاع تأییدشده ندارم
+  const BASE_ALT = 1332; // ارتفاع شهر ارومیه
+  const PEAKS = [
+    { name: "سیر داغی", h: null, at: 100 },
+    { name: "سهند", h: 3710, at: 300 },
+    { name: "دنا", h: 4409, at: 800 },
+    { name: "سبلان", h: 4811, at: 1500 },
+    { name: "علم‌کوه", h: 4850, at: 2500 },
+    { name: "دماوند", h: 5670, at: 4000 }
+  ];
   const COMEBACK_BONUS = 3; // بونوس جبران: کاری که اول ناموفق بوده و بعد انجام شده
 
   let tasks = [];
@@ -245,6 +368,11 @@
   let milestone = null;
   try { milestone = localStorage.getItem("milestone"); } catch (e) {}
   milestone = milestone !== null ? Number(milestone) : Math.floor(score / 50) * 50;
+  // best = بالاترین امتیازی که تا حالا رسیدی (ارتفاع). با شکست پایین نمیاد
+  let best = null, cpDone = null;
+  try { best = localStorage.getItem("best"); cpDone = localStorage.getItem("cp"); } catch (e) {}
+  best = best !== null ? Number(best) : Math.max(0, score);
+  cpDone = cpDone !== null ? Number(cpDone) : countCheckpoints(best);
   // اولین بار: کارهای انجام‌شدهٔ قبلی رو توی آمار حساب کن
   try {
     if (localStorage.getItem("stats") === null) {
@@ -255,7 +383,8 @@
   function save() {
     try { localStorage.setItem("tasks", JSON.stringify(tasks)); localStorage.setItem("score", String(score)); localStorage.setItem("goals", JSON.stringify(goals)); localStorage.setItem("streak", JSON.stringify(streak)); localStorage.setItem("milestone", String(milestone));
       localStorage.setItem("log", JSON.stringify(log)); localStorage.setItem("ach", JSON.stringify(ach));
-      localStorage.setItem("stats", JSON.stringify(stats)); localStorage.setItem("week", JSON.stringify(weekState)); } catch (e) {}
+      localStorage.setItem("stats", JSON.stringify(stats)); localStorage.setItem("week", JSON.stringify(weekState));
+      localStorage.setItem("best", String(best)); localStorage.setItem("cp", String(cpDone)); } catch (e) {}
   }
 
   const list = document.getElementById("list");
@@ -275,6 +404,7 @@
     t.status = next;
     unlog(t.id);
     if (next === "done" || next === "failed") logEvent(next, t.id);
+    if (next === "failed") toast("🏕 اشکال نداره، توی کمپ استراحت کن؛ ارتفاعت سر جاشه و ادامه می‌دیم");
     if (next === "done") onDone(t);
     if (next === "done") touchStreak(); // انجام یک کار، استمرار امروز رو ثبت می‌کنه
     save(); render(true);
@@ -318,6 +448,7 @@
         score += PTS.failed - PTS.active;
         t.status = "failed"; t.expired = true;
         unlog(t.id); logEvent("failed", t.id);
+        toast("🏕 زمان «" + t.text + "» تموم شد؛ توی کمپ استراحت کن و ادامه بده");
         changed = true;
       }
     });
@@ -326,6 +457,7 @@
         score += GOAL_FAIL[g.period];
         g.status = "failed";
         logEvent("goalFailed", g.id);
+        toast("🏕 مهلت هدف «" + g.text + "» تموم شد؛ استراحت کن و هدف بعدی رو بذار");
         changed = true;
       }
     });
@@ -595,39 +727,8 @@
   }
 
   // ---------- سورپرایز هر ۵۰ امتیاز ----------
-  const BADGES = ["🌱 جوانه", "🥉 تلاشگر", "🥈 پیگیر", "🥇 قهرمان", "🏆 استاد", "👑 افسانه"];
-  function checkMilestone() {
-    const m = Math.floor(score / 50) * 50;
-    if (m >= 50 && m > milestone) { milestone = m; save(); surprise(m); }
-  }
-  function surprise(m) {
-    const badge = BADGES[Math.min(m / 50 - 1, BADGES.length - 1)];
-    const q = QUOTES[Math.floor(Math.random() * QUOTES.length)];
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const em = ["🎉", "✨", "🎊", "⭐"];
-      const count = m % 100 === 0 ? 60 : 36; // مضرب ۱۰۰: بارون بزرگ‌تر
-      for (let i = 0; i < count; i++) {
-        const c = document.createElement("span");
-        c.className = "confetti"; c.textContent = em[i % em.length];
-        c.style.left = Math.random() * 100 + "vw";
-        c.style.animationDuration = (2 + Math.random() * 2.5) + "s";
-        c.style.animationDelay = (Math.random() * 0.8) + "s";
-        document.body.append(c);
-        setTimeout(() => c.remove(), 5500);
-      }
-    }
-    const wrap = document.createElement("div");
-    wrap.className = "surprise"; wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-label", "سورپرایز");
-    const card = document.createElement("div"); card.className = "s-card";
-    const h = document.createElement("h2"); h.textContent = "🎉 " + fmt(m) + " امتیاز!";
-    const b = document.createElement("div"); b.className = "s-badge"; b.textContent = "نشان جدید: " + badge;
-    const t = document.createElement("p"); t.textContent = "«" + q[0] + "» — " + q[1];
-    const ok = document.createElement("button"); ok.className = "btn-add"; ok.textContent = "ممنون! ادامه می‌دم";
-    ok.style.padding = "8px 20px";
-    ok.onclick = () => wrap.remove();
-    card.append(h, b, t, ok); wrap.append(card); document.body.append(wrap);
-    ok.focus();
-  }
+  
+  
 
   // ---------- پنجرهٔ کوچیک (برای مرور هفتگی) ----------
   function popup(title, lines, text, btnText) {
@@ -654,14 +755,7 @@
   function unlog(id) { log = log.filter(e => !(e.id === id && (e.k === "done" || e.k === "failed"))); }
 
   // ---------- نوار «تا نشان بعدی» ----------
-  function renderNext() {
-    const base = Math.max(0, Math.floor(score / 50) * 50);
-    const target = base + 50;
-    const pct = Math.max(0, Math.min(100, Math.round((score - base) / 50 * 100)));
-    document.querySelector("#nextBar i").style.width = pct + "%";
-    const b = BADGES[Math.min(target / 50 - 1, BADGES.length - 1)];
-    document.getElementById("nextTxt").textContent = fmt(Math.max(0, target - score)) + " امتیاز تا نشان «" + b + "» (" + fmt(target) + ")";
-  }
+  
 
   // ---------- دستاوردهای مخفی ----------
   const ACH = {
@@ -744,6 +838,108 @@
       save();
     }
   }
+  // ---------- راهنما ----------
+  // ---------- صعود قله‌ها ----------
+  // نقطه‌های بین راه: ۳ کمپ (۲۵٪، ۵۰٪، ۷۵٪) و قله (۱۰۰٪) برای هر قله
+  function checkpoints() {
+    const list = [];
+    let prev = 0;
+    PEAKS.forEach((pk, i) => {
+      for (let k = 1; k <= 3; k++) list.push({ at: prev + (pk.at - prev) * k / 4, peak: i, camp: k });
+      list.push({ at: pk.at, peak: i, camp: 0 });
+      prev = pk.at;
+    });
+    return list;
+  }
+  function countCheckpoints(v) { return checkpoints().filter(c => c.at <= v).length; }
+
+  // الان روی کدوم قله‌ای و چند درصد راه رو رفتی
+  function legInfo() {
+    let i = PEAKS.findIndex(pk => best < pk.at);
+    const done = i === -1;
+    if (done) i = PEAKS.length - 1;
+    const prev = i ? PEAKS[i - 1].at : 0;
+    const frac = done ? 1 : Math.max(0, Math.min(1, (best - prev) / (PEAKS[i].at - prev)));
+    const sa = i ? PEAKS[i - 1].h : BASE_ALT;
+    const ea = PEAKS[i].h;
+    // ارتفاع متری فقط وقتی نشون داده می‌شه که شروع و پایان مسیر هر دو معلوم باشن
+    const alt = (sa != null && ea != null) ? Math.round((sa + (ea - sa) * frac) / 10) * 10 : null;
+    return { i: i, done: done, frac: frac, alt: alt };
+  }
+
+  function renderClimb() {
+    const L = legInfo();
+    const path = document.getElementById("routePath");
+    const len = path.getTotalLength();
+    const at = f => path.getPointAtLength(len * f);
+    const p = at(L.frac);
+    document.getElementById("climber").setAttribute("transform", "translate(" + p.x + " " + p.y + ")");
+    const camps = document.getElementById("camps");
+    camps.innerHTML = "";
+    [0.25, 0.5, 0.75].forEach(k => {
+      const q = at(k);
+      const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      c.setAttribute("cx", q.x); c.setAttribute("cy", q.y); c.setAttribute("r", 6);
+      c.setAttribute("class", L.frac >= k ? "sv-camp on" : "sv-camp");
+      camps.append(c);
+    });
+    document.getElementById("climbBar").style.width = Math.round(L.frac * 100) + "%";
+    document.getElementById("climbTitle").textContent = L.done
+      ? "🏆 همهٔ قله‌ها رو فتح کردی!"
+      : "🏔 در مسیر قلهٔ " + PEAKS[L.i].name + " (" + fmt(L.i + 1) + " از " + fmt(PEAKS.length) + ")";
+    const parts = [];
+    if (score < best) parts.push("🏕 در کمپ استراحت: " + fmt(Math.ceil(best - score)) + " امتیاز تا برگشتن به ارتفاع قبلی");
+    else {
+      const next = checkpoints().find(c => c.at > best);
+      if (next) parts.push((next.camp ? "کمپ " + fmt(next.camp) : "قله") + ": " + fmt(Math.ceil(next.at - best)) + " امتیاز دیگه");
+    }
+    if (L.alt != null) parts.push("ارتفاع حدود " + fmt(L.alt) + " متر");
+    document.getElementById("climbSub").textContent = parts.join(" · ");
+  }
+
+  function confetti(count) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const em = ["🎉", "✨", "🎊", "⭐"];
+    for (let i = 0; i < count; i++) {
+      const c = document.createElement("span");
+      c.className = "confetti"; c.textContent = em[i % em.length];
+      c.style.left = Math.random() * 100 + "vw";
+      c.style.animationDuration = (2 + Math.random() * 2.5) + "s";
+      c.style.animationDelay = (Math.random() * 0.8) + "s";
+      document.body.append(c);
+      setTimeout(() => c.remove(), 5500);
+    }
+  }
+
+  // رسیدن به کمپ: پیغام کوچیک؛ رسیدن به قله: جشن
+  function checkCamps() {
+    const list = checkpoints();
+    const n = list.filter(c => c.at <= best).length;
+    if (n <= cpDone) return;
+    const crossed = list.slice(cpDone, n);
+    cpDone = n; save();
+    const summit = crossed.filter(c => c.camp === 0).pop();
+    if (summit) { peakSurprise(summit.peak); return; }
+    const c = crossed[crossed.length - 1];
+    toast("🏕 به کمپ " + fmt(c.camp) + " قلهٔ " + PEAKS[c.peak].name + " رسیدی", "ach");
+  }
+  function peakSurprise(i) {
+    const pk = PEAKS[i];
+    const last = i === PEAKS.length - 1;
+    confetti(last ? 90 : 50);
+    const q = QUOTES[Math.floor(Math.random() * QUOTES.length)];
+    const lines = ["🏔 قلهٔ " + pk.name + (pk.h ? " (حدود " + fmt(pk.h) + " متر)" : "") + " فتح شد!", "⭐ امتیاز فعلی: " + fmt(score)];
+    if (!last) lines.push("➡️ قلهٔ بعدی: " + PEAKS[i + 1].name);
+    popup(last ? "🏆 همهٔ قله‌ها فتح شد!" : "🎉 قله فتح شد!", lines, "«" + q[0] + "» — " + q[1], last ? "ممنون!" : "ادامهٔ صعود");
+  }
+
+  const helpBox = document.getElementById("helpBox");
+  function closeHelp() { helpBox.hidden = true; document.getElementById("helpBtn").focus(); }
+  document.getElementById("helpBtn").onclick = () => { helpBox.hidden = false; document.getElementById("helpClose").focus(); };
+  document.getElementById("helpClose").onclick = closeHelp;
+  helpBox.addEventListener("click", e => { if (e.target === helpBox) closeHelp(); });   // کلیک روی پس‌زمینهٔ تیره
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !helpBox.hidden) closeHelp(); });
+
   document.getElementById("reviewBtn").onclick = () => {
     const ws = periodRange("week")[0];
     showReview(ws, Date.now() + 1, "مرور این هفته تا الان", score - (weekState ? weekState.score : score));
@@ -798,10 +994,11 @@
     document.getElementById("scoreVal").textContent = fmt(score);
     renderGoals();
     renderStreak();
-    renderNext();
+    if (score > best) { best = score; save(); }
+    renderClimb();
     renderAch();
     tick();
-    if (animate) checkMilestone();
+    if (animate) checkCamps();
     scoreBox.classList.toggle("pos", score > 0);
     scoreBox.classList.toggle("neg", score < 0);
     if (animate) {
