@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>لیست کارها</title>
-<meta name="claude:search" content="A Persian right-to-left to-do list with a points game. Finishing a task earns points, marking a task as failed costs points, and the running total sits in the top right corner. Each task can have an optional countdown timer of up to 24 hours, and there are weekly, monthly and yearly goals with progress bars. Low-time warnings appear when a quarter of the time is left. There is a colour picker, daily streak bonuses, a celebration every 50 points and rotating motivational quotes. It also has hidden achievements, a progress bar to the next badge and a weekly review pop-up. A help button opens a pop-up guide that explains every part. A mountain banner shows a climber moving up Iranian peaks, starting with Sir Dagh near Urmia and ending with Damavand. Tasks and score are remembered in the browser. Green and white look with a button to switch between light and dark themes.">
+<meta name="claude:search" content="A Persian right-to-left to-do list with a points game. Finishing a task earns points, marking a task as failed costs points, and the running total sits in the top right corner. Each task can have an optional countdown timer of up to 24 hours, and there are weekly, monthly and yearly goals with progress bars. Low-time warnings appear when a quarter of the time is left. There is a colour picker, daily streak bonuses, a celebration every 50 points and rotating motivational quotes. It also has hidden achievements, a progress bar to the next badge and a weekly review pop-up. A help button opens a pop-up guide that explains every part. A mountain banner shows a climber moving up Iranian peaks, starting with Sir Dagh near Urmia and ending with Damavand. Panels are colour-tinted, each summit shows a humility message, and about 35 Persian and world proverbs rotate. Tasks and score are remembered in the browser. Green and white look with a button to switch between light and dark themes.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#15803d">
 <link rel="manifest" href="manifest.json">
@@ -153,6 +153,47 @@
   .toasts { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); z-index: 20; display: flex; flex-direction: column; gap: 8px; width: min(92vw, 420px); }
   .toast { background: var(--ink); color: var(--bg); padding: 10px 14px; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,.25); cursor: pointer; }
   .rules { margin-top: 20px; color: var(--muted); font-size: .85rem; }
+
+  /* ===== رنگ و لعاب بیشتر، پنل‌ها، قوانین ===== */
+  :root {
+    --bg: color-mix(in srgb, var(--accent) 9%, #ffffff);
+    --line: color-mix(in srgb, var(--accent) 22%, #dfe6ee);
+    --muted: #566677;
+    --sky: color-mix(in srgb, var(--accent) 14%, #cfe8ff);
+    --soft: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: color-mix(in srgb, var(--accent) 12%, #121c26);
+      --surface: color-mix(in srgb, var(--accent) 7%, #1a2531);
+      --line: color-mix(in srgb, var(--accent) 26%, #2b3a49);
+      --sky: color-mix(in srgb, var(--accent) 18%, #1e2a4a);
+      --soft: color-mix(in srgb, var(--accent) 14%, var(--surface));
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: color-mix(in srgb, var(--accent) 12%, #121c26);
+    --surface: color-mix(in srgb, var(--accent) 7%, #1a2531);
+    --line: color-mix(in srgb, var(--accent) 26%, #2b3a49);
+    --sky: color-mix(in srgb, var(--accent) 18%, #1e2a4a);
+    --soft: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  }
+  h1 { color: var(--accent-fg, var(--accent)); }
+  .score { background: var(--soft); }
+  .quote { background: var(--soft); color: var(--ink); }
+  .ach-chip { background: var(--soft); }
+  .climb-info { background: var(--soft); }
+  .sv-sky { fill: var(--sky); }
+  .panel { background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 0 16px 16px; margin: 0 0 22px; overflow: hidden; box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 25%, transparent); }
+  .panel > h2 { display: flex; align-items: center; gap: 8px; margin: 0 -16px 14px; padding: 12px 16px; font-size: 1.2rem; background: var(--soft); border-bottom: 2px solid color-mix(in srgb, var(--accent) 38%, transparent); }
+  .panel.goals, .panel.ach { margin-top: 0; }
+  .panel ul { margin-top: 0; }
+  .rule-row { display: grid; grid-template-columns: 110px 1fr; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: .93rem; }
+  .rule-row b { white-space: nowrap; }
+  .rule-row span { color: var(--muted); }
+  .rule-note { margin: 10px 0 0; color: var(--muted); font-size: .85rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 4px 0 20px; }
+  @media (max-width: 420px) { .rule-row { grid-template-columns: 1fr; gap: 2px; } }
 </style>
 </head>
 <body>
@@ -168,13 +209,16 @@
   <p class="streak" id="streakLine"></p>
   <div class="climb" id="climb">
     <svg viewBox="0 40 680 300" role="img" aria-label="مسیر صعود قله">
+      <rect x="0" y="40" width="680" height="300" class="sv-sky"/>
+      <circle cx="530" cy="120" r="62" fill="#fde68a" opacity="0.6"/>
       <circle cx="530" cy="120" r="48" class="sv-acc-st" stroke-width="6" opacity="0.55"/>
       <circle cx="530" cy="120" r="31" class="sv-acc-st" stroke-width="6" opacity="0.7"/>
-      <circle cx="530" cy="120" r="14" class="sv-acc" opacity="0.9"/>
-      <path d="M0 300 L90 220 L150 255 L240 175 L330 260 L420 200 L520 270 L610 215 L680 255 L680 340 L0 340 Z" fill="#94a3b8" opacity="0.35"/>
-      <path d="M0 320 L120 250 L200 290 L300 230 L400 300 L500 245 L600 295 L680 270 L680 340 L0 340 Z" fill="#64748b" opacity="0.55"/>
-      <path d="M110 340 L225 200 L262 160 L300 95 L340 150 L372 175 L470 340 Z" fill="#475569"/>
+      <circle cx="530" cy="120" r="14" fill="#fbbf24"/>
+      <path d="M0 300 L90 220 L150 255 L240 175 L330 260 L420 200 L520 270 L610 215 L680 255 L680 340 L0 340 Z" fill="#c4b5fd" opacity="0.85"/>
+      <path d="M0 320 L120 250 L200 290 L300 230 L400 300 L500 245 L600 295 L680 270 L680 340 L0 340 Z" fill="#818cf8" opacity="0.9"/>
+      <path d="M110 340 L225 200 L262 160 L300 95 L340 150 L372 175 L470 340 Z" fill="#5b6bd6"/>
       <path d="M300 95 L340 150 L328 156 L314 143 L300 162 L286 145 L272 154 L262 160 Z" fill="#f8fafc"/>
+      <path d="M0 340 L0 314 C80 298 170 322 262 310 C350 298 430 322 520 308 C590 298 640 314 680 306 L680 340 Z" fill="#34d399"/>
       <path id="routePath" d="M262 336 C230 300 320 290 275 255 C245 232 322 222 290 195 C270 178 312 170 300 108" fill="none" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 9"/>
       <g id="camps"></g>
       <line x1="300" y1="95" x2="300" y2="60" stroke="#64748b" stroke-width="3" stroke-linecap="round"/>
@@ -189,6 +233,8 @@
   </div>
   <blockquote class="quote" id="quote" title="جملهٔ بعدی"></blockquote>
 
+  <section class="panel tasks" aria-labelledby="tasksH">
+    <h2 id="tasksH">📝 کارها</h2>
   <div class="add">
     <input type="text" id="input" placeholder="مثلاً: خرید نان" aria-label="کار جدید">
     <button class="btn-add" id="addBtn">افزودن</button>
@@ -218,8 +264,9 @@
     <span id="count"></span>
     <button class="clear" id="clearBtn">پاک کردن کارهای تمام‌شده</button>
   </footer>
-  <section class="goals" aria-labelledby="goalsH">
-    <h2 id="goalsH">اهداف</h2>
+  </section>
+  <section class="goals panel" aria-labelledby="goalsH">
+    <h2 id="goalsH">🎯 اهداف</h2>
     <div class="goal-add">
       <input type="text" id="goalText" placeholder="مثلاً: ۴ کتاب بخونم" aria-label="هدف جدید">
       <select id="goalPeriod" aria-label="بازه">
@@ -231,15 +278,25 @@
       <button class="btn-add" id="goalAdd">افزودن هدف</button>
     </div>
     <ul id="goalList"></ul>
-    <p class="rules">بازه‌ها شمسی‌ان (هفته از شنبه). تکمیل هدف: هفتگی ۳۰+، ماهانه ۱۰۰+، سالانه ۵۰۰+. اگه تا پایان بازه کامل نشه: ۱۵−، ۵۰−، ۲۵۰−. وقتی یک‌چهارم کل زمان یک کار یا هدف مونده باشه، هشدار می‌گیری.</p>
   </section>
-  <section class="ach" aria-labelledby="achH">
-    <h2 id="achH">دستاوردها</h2>
+  <section class="ach panel" aria-labelledby="achH">
+    <h2 id="achH">🏅 دستاوردها</h2>
     <div class="ach-list" id="achList"></div>
   </section>
+  <section class="panel rules-panel" aria-labelledby="rulesH">
+    <h2 id="rulesH">📖 خلاصهٔ قوانین</h2>
+    <div class="rule-row"><b>✅ کارها</b><span>انجام: ۱۰+ · «نشد»: ۵− · جبران (نشد و بعد انجام): ۳+ بونوس</span></div>
+    <div class="rule-row"><b>⏱ تایمر</b><span>۱۵ دقیقه تا ۲۴ ساعت · هشدار با یک‌چهارم زمان · تموم شدن زمان: ناموفق (۵−)</span></div>
+    <div class="rule-row"><b>🎯 اهداف</b><span>هفتگی ۳۰+ و ۱۵− · ماهانه ۱۰۰+ و ۵۰− · سالانه ۵۰۰+ و ۲۵۰− (بازهٔ شمسی)</span></div>
+    <div class="rule-row"><b>🔥 استمرار</b><span>اولین کار هر روز: ۲+، روز دوم ۴+ و همین‌طور تا سقف ۱۰+ در روز</span></div>
+    <div class="rule-row"><b>🏔 قله‌ها</b><span>سیر داغی ۱۰۰ · سهند ۳۰۰ · دنا ۸۰۰ · سبلان ۱٬۵۰۰ · علم‌کوه ۲٬۵۰۰ · دماوند ۴٬۰۰۰ (امتیاز تجمعی)</span></div>
+    <div class="rule-row"><b>🏕 استراحت</b><span>شکست ارتفاعت رو پایین نمیاره؛ فقط باید امتیازش رو جبران کنی</span></div>
+    <p class="rule-note">جزئیات کامل: دکمهٔ «راهنما» بالای صفحه.</p>
+  </section>
+  <div class="actions">
   <button class="clear" id="reviewBtn">📅 مرور این هفته</button>
   <button class="clear" id="notifBtn" hidden>🔔 فعال‌سازی اعلان سیستم</button>
-  <p class="rules">استمرار: اولین کاری که هر روز انجام می‌دی بونوس می‌گیره (۲+ روز اول، ۴+ روز دوم پشت‌سرهم و همین‌طور تا سقف ۱۰+ در روز). هر کمپ و هر قله سورپرایز داره. روی جملهٔ انگیزشی بزن تا عوض بشه.</p>
+  </div>
   <div class="surprise" id="helpBox" hidden role="dialog" aria-modal="true" aria-labelledby="helpH">
     <div class="s-card help-card">
       <div class="help-top">
@@ -280,7 +337,7 @@
       </details>
       <details>
         <summary>۶) صعود قله‌ها 🏔</summary>
-        <p>بالای صفحه یک کوهنورد کوچیک روی مسیر قله بالا می‌ره. هر امتیازی که می‌گیری یک قدم جلوتره. قله‌ها به ترتیب: سیر داغی (ارومیه)، سهند، دنا، سبلان، علم‌کوه و در آخر دماوند. هر قله ۳ کمپ داره؛ رسیدن به هر کمپ یک پیغام و رسیدن به قله یک جشن داره.</p>
+        <p>بالای صفحه یک کوهنورد کوچیک روی مسیر قله بالا می‌ره. هر امتیازی که می‌گیری یک قدم جلوتره. قله‌ها به ترتیب: سیر داغی (ارومیه)، سهند، دنا، سبلان، علم‌کوه و در آخر دماوند. هر قله ۳ کمپ داره؛ رسیدن به هر کمپ یک پیغام و رسیدن به قله یک جشن و یک پیام دربارهٔ فروتنی داره.</p>
         <ul>
           <li>امتیاز لازم برای فتح قله‌ها: سیر داغی ۱۰۰، سهند ۳۰۰، دنا ۸۰۰، سبلان ۱٬۵۰۰، علم‌کوه ۲٬۵۰۰، دماوند ۴٬۰۰۰ (امتیاز تجمعی).</li>
           <li>ارتفاع تو برابر با بالاترین امتیازیه که تا حالا بهش رسیدی و هیچ‌وقت پایین نمیاد.</li>
@@ -311,7 +368,6 @@
     </div>
   </div>
   <div class="toasts" id="toasts" aria-live="polite"></div>
-  <p class="rules">تایمر هر کار از لحظهٔ افزودنش شروع می‌شه و حداکثر ۲۴ ساعته. اگه زمان تموم بشه، کار خودکار «ناموفق» می‌شه و ۵− امتیاز می‌خوری.<br>جبران: کاری که اول «نشد» خورده و بعد انجام بشه، ۳+ بونوس هم می‌گیره.<br>تیک زدن: ۱۰+ امتیاز. دکمهٔ «نشد»: ۵− امتیاز. حذف کار، امتیازش رو برنمی‌گردونه.</p>
 </main>
 
 <script>
@@ -674,14 +730,41 @@
   // ---------- جمله‌های انگیزشی (هر کدوم رو خواستی عوض کن یا اضافه کن) ----------
   const QUOTES = [
     ["توانا بود هر که دانا بود", "فردوسی"],
+    ["بسی رنج بردم در این سال سی، عجم زنده کردم بدین پارسی", "فردوسی"],
+    ["هر که نامخت از گذشت روزگار، نیز ناموزد ز هیچ آموزگار", "رودکی"],
+    ["نه هر چه به قامت مهتر، به قیمت بهتر", "سعدی، گلستان"],
+    ["توانگری به هنر است نه به مال، و بزرگی به عقل است نه به سال", "منسوب به سعدی"],
+    ["تا مرد سخن نگفته باشد، عیب و هنرش نهفته باشد", "سعدی"],
+    ["باری، غرور از سر بنه و انصاف درد من بده", "سعدی"],
+    ["درخت دوستی بنشان که کام دل به بار آرد", "حافظ"],
+    ["نصیحت گوش کن جانا که از جان دوست‌تر دارند، جوانان سعادتمند پند پیر دانا را", "حافظ"],
+    ["در این بازار اگر سودیست با درویش خرسند است", "حافظ"],
+    ["ای برادر، تو همان اندیشه‌ای؛ مابقی خود استخوان و ریشه‌ای", "مولوی"],
+    ["از محبت خارها گل می‌شود", "مولوی"],
+    ["مشکلی نیست که آسان نشود، مرد باید که هراسان نشود", "بیت معروف"],
     ["قطره قطره جمع گردد وانگهی دریا شود", "ضرب‌المثل"],
-    ["سفر هزار فرسنگی با یک قدم آغاز می‌شود", "منسوب به لائوتسه"],
-    ["مهم نیست چقدر آهسته می‌روی، مهم این است که نایستی", "منسوب به کنفوسیوس"],
+    ["هر که بامش بیش، برفش بیشتر", "ضرب‌المثل"],
+    ["کار نیکو کردن از پر کردن است", "ضرب‌المثل"],
+    ["از تو حرکت، از خدا برکت", "ضرب‌المثل"],
+    ["با یک گل بهار نمی‌شود", "ضرب‌المثل"],
+    ["صبر تلخ است ولی بر شیرین دارد", "ضرب‌المثل"],
+    ["کار را که کرد؟ آن که تمام کرد", "ضرب‌المثل"],
+    ["کوه به کوه نمی‌رسد، آدم به آدم می‌رسد", "ضرب‌المثل"],
     ["شروع خوب، نیمی از کار است", "ضرب‌المثل"],
     ["کار امروز را به فردا نینداز", "ضرب‌المثل"],
     ["آب که یک جا بماند، می‌گندد", "ضرب‌المثل"],
-    ["هر که نامخت از گذشت روزگار، نیز ناموزد ز هیچ آموزگار", "رودکی"],
-    ["گر صبر کنی ز غوره حلوا سازم", "ضرب‌المثل"]
+    ["گر صبر کنی ز غوره حلوا سازم", "ضرب‌المثل"],
+    ["سفر هزار فرسنگی با یک قدم آغاز می‌شود", "منسوب به لائوتسه"],
+    ["مهم نیست چقدر آهسته می‌روی، مهم این است که نایستی", "منسوب به کنفوسیوس"],
+    ["تنها راه انجام کار بزرگ، دوست داشتن کاریه که انجام می‌دی", "استیو جابز"],
+    ["این کوه نیست که فتح می‌کنیم، خودمونیم", "منسوب به ادموند هیلاری"],
+    ["چون آن‌جاست", "جورج مالوری، دربارهٔ چرایی صعود به اورست"],
+    ["آنچه سد راه است، خودش راه می‌شود", "مارکوس اورلیوس"],
+    ["همیشه غیرممکن به نظر می‌رسه، تا وقتی که انجام بشه", "منسوب به نلسون ماندلا"],
+    ["چه فکر کنی می‌تونی، چه فکر کنی نمی‌تونی، حق با توئه", "منسوب به هنری فورد"],
+    ["هفت بار بیفت، هشت بار بلند شو", "ضرب‌المثل ژاپنی"],
+    ["بهترین زمان برای کاشتن درخت ۲۰ سال پیش بود؛ زمان بعدیش همین حالاست", "ضرب‌المثل چینی"],
+    ["اگه می‌خوای سریع بری تنها برو؛ اگه می‌خوای دور بری، با هم برید", "ضرب‌المثل آفریقایی"]
   ];
   let qi = Math.floor(Math.random() * QUOTES.length);
   const quoteEl = document.getElementById("quote");
@@ -923,14 +1006,26 @@
     const c = crossed[crossed.length - 1];
     toast("🏕 به کمپ " + fmt(c.camp) + " قلهٔ " + PEAKS[c.peak].name + " رسیدی", "ach");
   }
+  
+
+  // پیام فروتنی هر قله: از بالا همه کوچیک دیده می‌شن، ولی تو هم از پایین کوچیک دیده می‌شی
+  const HUMBLE = [
+    { m: "از اینجا شهر کوچیک دیده می‌شه؛ ولی یادت باشه برای کسی که پایین ایستاده، تو هم کوچیکی. بلندیِ جایی که ایستادی، بزرگیِ تو نیست.", q: "هر که بامش بیش، برفش بیشتر", s: "ضرب‌المثل" },
+    { m: "از بالا همه کوچیک به نظر میان، ولی اون پایین هم تو رو کوچیک می‌بینن. قد و ارتفاع، ارزش آدم رو تعیین نمی‌کنه.", q: "نه هر چه به قامت مهتر، به قیمت بهتر", s: "سعدی، گلستان" },
+    { m: "هر چی بالاتر بری، بیشتر می‌فهمی چقدر چیز هست که نمی‌دونی. مردم از اینجا کوچیک دیده می‌شن، ولی تو هم از پایین برای اونا یک نقطهٔ کوچیکی. به حرف دانایان گوش بده.", q: "نصیحت گوش کن جانا که از جان دوست‌تر دارند / جوانان سعادتمند پند پیر دانا را", s: "حافظ" },
+    { m: "قله رو فتح نکردی، خودت رو فتح کردی. کسایی که اون پایین‌ان تو رو کوچیک می‌بینن، همون‌طور که تو اونا رو. اینو یادت نگه دار تا مغرور نشی.", q: "این کوه نیست که فتح می‌کنیم، خودمونیم", s: "منسوب به ادموند هیلاری" },
+    { m: "از ارتفاع همه‌چیز کوچیک می‌شه، حتی غرور. بلندی رو با فروتنی نگه دار؛ آدم‌های اون پایین هم از دور تو رو کوچیک می‌بینن.", q: "باری، غرور از سر بنه و انصاف درد من بده", s: "سعدی" },
+    { m: "بلندترین قلهٔ ایران زیر پای توئه. از اینجا همه کوچیک دیده می‌شن، ولی برای کسی که پایین ایستاده تو هم یک نقطهٔ کوچیکی. بزرگیِ واقعی تو راهیه که اومدی، نه ارتفاعی که ایستادی.", q: "ای برادر، تو همان اندیشه‌ای؛ مابقی خود استخوان و ریشه‌ای", s: "مولوی" }
+  ];
   function peakSurprise(i) {
     const pk = PEAKS[i];
     const last = i === PEAKS.length - 1;
+    const hm = HUMBLE[i] || HUMBLE[0];
     confetti(last ? 90 : 50);
-    const q = QUOTES[Math.floor(Math.random() * QUOTES.length)];
     const lines = ["🏔 قلهٔ " + pk.name + (pk.h ? " (حدود " + fmt(pk.h) + " متر)" : "") + " فتح شد!", "⭐ امتیاز فعلی: " + fmt(score)];
     if (!last) lines.push("➡️ قلهٔ بعدی: " + PEAKS[i + 1].name);
-    popup(last ? "🏆 همهٔ قله‌ها فتح شد!" : "🎉 قله فتح شد!", lines, "«" + q[0] + "» — " + q[1], last ? "ممنون!" : "ادامهٔ صعود");
+    lines.push("📜 «" + hm.q + "» — " + hm.s);
+    popup(last ? "🏆 همهٔ قله‌ها فتح شد!" : "🎉 قله فتح شد!", lines, "🧗 " + hm.m, last ? "ممنون!" : "ادامهٔ صعود");
   }
 
   const helpBox = document.getElementById("helpBox");
