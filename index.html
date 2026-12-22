@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>لیست کارها</title>
-<meta name="claude:search" content="A Persian right-to-left to-do list with a points game. Finishing a task earns points, marking a task as failed costs points, and the running total sits in the top right corner. Each task can have an optional countdown timer of up to 24 hours, and there are weekly, monthly and yearly goals with progress bars. Low-time warnings appear when a quarter of the time is left. There is a colour picker, daily streak bonuses, a celebration every 50 points and rotating motivational quotes. It also has hidden achievements, a progress bar to the next badge and a weekly review pop-up. A help button opens a pop-up guide that explains every part. A mountain banner shows a climber moving up Iranian peaks, starting with Sir Dagh near Urmia and ending with Damavand. Panels are colour-tinted, each summit shows a humility message, and about 35 Persian and world proverbs rotate. Tasks and score are remembered in the browser. Green and white look with a button to switch between light and dark themes.">
+<meta name="claude:search" content="A Persian right-to-left to-do list with a points game. Finishing a task earns points, marking a task as failed costs points, and the running total sits in the top right corner. Each task can have an optional countdown timer of up to 24 hours, and there are weekly, monthly and yearly goals with progress bars. Low-time warnings appear when a quarter of the time is left. There is a colour picker, daily streak bonuses, a celebration every 50 points and rotating motivational quotes. It also has hidden achievements, a progress bar to the next badge and a weekly review pop-up. A help button opens a pop-up guide that explains every part. A mountain banner shows a climber moving up Iranian peaks, starting with Sir Dagh near Urmia and ending with Damavand. Panels are colour-tinted, each summit shows a humility message, and about 35 Persian and world proverbs rotate. It also has backup and restore, a strict mode, self-set stakes, recurring habits, colour categories and a focus timer. Tasks and score are remembered in the browser. Green and white look with a button to switch between light and dark themes.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#15803d">
 <link rel="manifest" href="manifest.json">
@@ -194,6 +194,26 @@
   .rule-note { margin: 10px 0 0; color: var(--muted); font-size: .85rem; }
   .actions { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 4px 0 20px; }
   @media (max-width: 420px) { .rule-row { grid-template-columns: 1fr; gap: 2px; } }
+  .clear.danger { color: var(--bad); }
+  .reset-card { display: flex; flex-direction: column; gap: 10px; text-align: start; }
+  .reset-opt { display: block; width: 100%; padding: 10px 14px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--soft); color: var(--ink); font: inherit; font-weight: 600; text-align: start; cursor: pointer; }
+  .reset-opt small { display: block; font-weight: 400; color: var(--muted); }
+  .reset-opt.danger-opt { border-color: var(--bad); color: var(--bad); }
+  .reset-opt.cancel { text-align: center; }
+  .timer-pick.extra { margin-top: -12px; }
+  .strict-label { display: flex; align-items: center; gap: 6px; margin-inline-start: auto; font-weight: 600; color: var(--ink); }
+  .cat-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+  .cat-chip { padding: 2px 10px; border-radius: 999px; border: 1.5px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-size: .85rem; cursor: pointer; }
+  .focus-box { text-align: center; }
+  .focus-time { font-size: 3rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent-fg, var(--accent)); line-height: 1.2; }
+  .focus-mode { font-weight: 600; color: var(--muted); }
+  .focus-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; margin-top: 8px; }
+  .focus-info { justify-content: center; margin-top: 8px; }
+  .step.wide { width: auto; padding: 0 14px; font: inherit; }
+  .bk-sub { font-weight: 600; margin-top: 6px; }
+  .bk-text { width: 100%; min-height: 90px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: .85rem; padding: 8px; }
+  .bk-msg { font-size: .9rem; color: var(--muted); min-height: 1.2em; }
+  .reset-card { max-height: 88vh; overflow: auto; width: 100%; }
 </style>
 </head>
 <body>
@@ -251,6 +271,19 @@
     <span id="hoursLbl" hidden>ساعت</span>
   </div>
 
+  <div class="timer-pick extra">
+    <label for="catSel">دسته:</label>
+    <select id="catSel"></select>
+    <label for="stakeSel">شرط با خودم:</label>
+    <select id="stakeSel">
+      <option value="0">بدون شرط</option>
+      <option value="10">۱۰ امتیاز</option>
+      <option value="20">۲۰ امتیاز</option>
+      <option value="50">۵۰ امتیاز</option>
+    </select>
+    <label class="strict-label" title="جریمهٔ شکست دو برابر و هشدار در نصف زمان"><input type="checkbox" id="strictBox"> 🔥 حالت جدی</label>
+  </div>
+
   <div class="filters" id="filters">
     <button data-f="all" aria-pressed="true">همه</button>
     <button data-f="active" aria-pressed="false">در انتظار</button>
@@ -258,12 +291,44 @@
     <button data-f="failed" aria-pressed="false">ناموفق</button>
   </div>
 
+  <div class="cat-filters" id="catFilters"></div>
   <ul id="list"></ul>
 
   <footer>
     <span id="count"></span>
     <button class="clear" id="clearBtn">پاک کردن کارهای تمام‌شده</button>
   </footer>
+  </section>
+  <section class="focus panel" aria-labelledby="focH">
+    <h2 id="focH">⏲ تایم تمرکز</h2>
+    <div class="focus-box">
+      <div class="focus-mode" id="focMode"></div>
+      <div class="focus-time" id="focTime">۲۵:۰۰</div>
+      <div class="focus-btns">
+        <button class="btn-add" id="focStart">شروع</button>
+        <button class="step wide" id="focReset">از نو</button>
+        <select id="focPlan" aria-label="برنامهٔ زمانی">
+          <option value="25-5">۲۵ دقیقه کار + ۵ استراحت</option>
+          <option value="50-10">۵۰ دقیقه کار + ۱۰ استراحت</option>
+          <option value="15-3">۱۵ دقیقه کار + ۳ استراحت</option>
+        </select>
+      </div>
+      <div class="g-meta focus-info" id="focInfo"></div>
+    </div>
+  </section>
+  <section class="habits panel" aria-labelledby="habH">
+    <h2 id="habH">🔁 عادت‌های تکراری</h2>
+    <div class="goal-add">
+      <input type="text" id="habText" placeholder="مثلاً: ۳۰ دقیقه ورزش" aria-label="عادت جدید">
+      <select id="habDays" aria-label="روزها">
+        <option value="all">هر روز</option>
+        <option value="work">شنبه تا چهارشنبه</option>
+        <option value="end">پنجشنبه و جمعه</option>
+      </select>
+      <select id="habCat" aria-label="دسته"></select>
+      <button class="btn-add" id="habAdd">افزودن عادت</button>
+    </div>
+    <ul id="habList"></ul>
   </section>
   <section class="goals panel" aria-labelledby="goalsH">
     <h2 id="goalsH">🎯 اهداف</h2>
@@ -291,9 +356,14 @@
     <div class="rule-row"><b>🔥 استمرار</b><span>اولین کار هر روز: ۲+، روز دوم ۴+ و همین‌طور تا سقف ۱۰+ در روز</span></div>
     <div class="rule-row"><b>🏔 قله‌ها</b><span>سیر داغی ۱۰۰ · سهند ۳۰۰ · دنا ۸۰۰ · سبلان ۱٬۵۰۰ · علم‌کوه ۲٬۵۰۰ · دماوند ۴٬۰۰۰ (امتیاز تجمعی)</span></div>
     <div class="rule-row"><b>🏕 استراحت</b><span>شکست ارتفاعت رو پایین نمیاره؛ فقط باید امتیازش رو جبران کنی</span></div>
+    <div class="rule-row"><b>🎲 شرط</b><span>امتیازی که از قبل برای یک کار می‌ذاری: انجام = همون‌قدر بونوس، نشد = همون‌قدر جریمهٔ اضافه</span></div>
+    <div class="rule-row"><b>🔥 حالت جدی</b><span>اختیاری: جریمهٔ شکست دو برابر (کار ۱۰−) و هشدار در نصف زمان</span></div>
+    <div class="rule-row"><b>🍅 تمرکز</b><span>هر دورهٔ تمام‌شده ۳+ امتیاز، حداکثر ۶ دوره در روز</span></div>
     <p class="rule-note">جزئیات کامل: دکمهٔ «راهنما» بالای صفحه.</p>
   </section>
   <div class="actions">
+  <button class="clear" id="backupBtn">💾 پشتیبان‌گیری</button>
+  <button class="clear danger" id="resetBtn">🔄 ریست امتیاز</button>
   <button class="clear" id="reviewBtn">📅 مرور این هفته</button>
   <button class="clear" id="notifBtn" hidden>🔔 فعال‌سازی اعلان سیستم</button>
   </div>
@@ -365,6 +435,30 @@
         <summary>۱۱) اطلاعات تو و نصب اپ</summary>
         <p>همهٔ کارها، امتیازها و تنظیمات فقط توی همین مرورگر و همین دستگاه ذخیره می‌شن. با پاک کردن اطلاعات مرورگر از بین می‌رن و بین دستگاه‌ها یا دوستات به اشتراک گذاشته نمی‌شن. فعلاً دکمهٔ پشتیبان‌گیری نداریم. برای نصب روی گوشی از منوی مرورگر «Add to Home screen» یا «Install app» رو بزن.</p>
       </details>
+      <details>
+        <summary>۱۲) ریست امتیاز 🔄</summary>
+        <p>دکمهٔ «ریست امتیاز» (پایین صفحه) دو انتخاب می‌ده: فقط امتیاز و پیشرفت قله‌ها رو صفر کنه (کارها، اهداف، استمرار و دستاوردها می‌مونن)، یا همه‌چیز رو پاک کنه. هر دو برگشت‌پذیر نیستن و فعلاً پشتیبانی وجود نداره، پس قبلش فکر کن.</p>
+      </details>
+      <details>
+        <summary>۱۳) پشتیبان‌گیری 💾</summary>
+        <p>اطلاعاتت فقط توی همین مرورگره. با دکمهٔ «پشتیبان‌گیری» (پایین صفحه) می‌تونی یک فایل یا متن از همه‌چیز بگیری و بعداً بازیابی کنی. بازیابی اطلاعات فعلی رو جایگزین می‌کنه. فایل رمز نداره، پس جای امنی نگهش دار. هر ۱۴ روز اگه پشتیبان نگرفته باشی، یادآوری میاد.</p>
+      </details>
+      <details>
+        <summary>۱۴) شرط با خودم 🎲 و حالت جدی 🔥</summary>
+        <p>موقع افزودن کار می‌تونی امتیازی «گرو» بذاری. انجام بدی همون‌قدر بونوس می‌گیری؛ نشه همون‌قدر جریمهٔ اضافه می‌خوری. «حالت جدی» (اختیاری، با تیک) جریمهٔ شکست رو دو برابر می‌کنه و یک هشدار هم در نصف زمان می‌ده. هر دو رو خودت روشن می‌کنی و هر وقت خواستی خاموش می‌شن.</p>
+      </details>
+      <details>
+        <summary>۱۵) عادت‌های تکراری 🔁</summary>
+        <p>یک عادت رو یک بار می‌نویسی و هر روز (یا روزهای انتخابی) خودش به‌عنوان یک کار توی لیست میاد. اگه کار دیروز انجام نشده باشه، بدون جریمه کنار می‌ره و کار تازه جاش میاد.</p>
+      </details>
+      <details>
+        <summary>۱۶) تایم تمرکز ⏲</summary>
+        <p>یک تایمر کار و استراحت (۲۵+۵، ۵۰+۱۰ یا ۱۵+۳). هر دورهٔ کار که تموم بشه ۳+ امتیاز می‌ده (حداکثر ۶ دوره در روز). موقع کار، زمان توی عنوان تب مرورگر هم دیده می‌شه.</p>
+      </details>
+      <details>
+        <summary>۱۷) دسته‌بندی با رنگ</summary>
+        <p>برای هر کار یک دسته (درس، ورزش، کار، خانه، شخصی) انتخاب کن. کار با رنگ همون دسته علامت می‌خوره و با دکمه‌های رنگی بالای لیست می‌تونی فقط یک دسته رو ببینی.</p>
+      </details>
     </div>
   </div>
   <div class="toasts" id="toasts" aria-live="polite"></div>
@@ -399,12 +493,17 @@
 
   let tasks = [];
   let goals = [];
-  let log = [], ach = {}, stats = { done: 0 }, weekState = null; // رویدادها، دستاوردها، آمار و هفتهٔ جاری
+  let log = [], ach = {}, stats = { done: 0 }, weekState = null;
+  let habits = [], strict = false;
+  let pomo = { mode: "work", end: 0, left: 25 * 60000, plan: "25-5", count: 0, day: "" }; // تایمر تمرکز // رویدادها، دستاوردها، آمار و هفتهٔ جاری
   try {
     log = JSON.parse(localStorage.getItem("log") || "[]");
     ach = JSON.parse(localStorage.getItem("ach") || "{}");
     stats = JSON.parse(localStorage.getItem("stats") || '{"done":0}');
     weekState = JSON.parse(localStorage.getItem("week") || "null");
+    habits = JSON.parse(localStorage.getItem("habits") || "[]");
+    strict = localStorage.getItem("strict") === "1";
+    pomo = Object.assign(pomo, JSON.parse(localStorage.getItem("focus") || "{}"));
   } catch (e) {}
   let accentName = "green";
   try { accentName = localStorage.getItem("accent") || "green"; } catch (e) {}
@@ -437,10 +536,12 @@
   } catch (e) {}
 
   function save() {
+    if (window.__restoring) return; // وسط بازیابی پشتیبان، چیزی روی اطلاعات تازه نوشته نشه
     try { localStorage.setItem("tasks", JSON.stringify(tasks)); localStorage.setItem("score", String(score)); localStorage.setItem("goals", JSON.stringify(goals)); localStorage.setItem("streak", JSON.stringify(streak)); localStorage.setItem("milestone", String(milestone));
       localStorage.setItem("log", JSON.stringify(log)); localStorage.setItem("ach", JSON.stringify(ach));
       localStorage.setItem("stats", JSON.stringify(stats)); localStorage.setItem("week", JSON.stringify(weekState));
-      localStorage.setItem("best", String(best)); localStorage.setItem("cp", String(cpDone)); } catch (e) {}
+      localStorage.setItem("best", String(best)); localStorage.setItem("cp", String(cpDone));
+      localStorage.setItem("habits", JSON.stringify(habits)); localStorage.setItem("strict", strict ? "1" : "0"); localStorage.setItem("focus", JSON.stringify(pomo)); } catch (e) {}
   }
 
   const list = document.getElementById("list");
@@ -449,7 +550,8 @@
 
   // ۳) تغییر وضعیت یک کار: اختلاف امتیاز قبلی و جدید به مجموع اضافه می‌شه
   function setStatus(t, next) {
-    score += PTS[next] - PTS[t.status];
+    if (next === "failed" && t.status !== "failed") t.fp = strict ? 10 : 5; // جریمهٔ این کار، در لحظهٔ شکست ثبت می‌شه
+    score += pv(t, next) - pv(t, t.status);
     // اگه کار از «انجام‌شده» خارج بشه، بونوسش هم پس گرفته می‌شه (تا نشه با رفت‌وبرگشت امتیاز ساخت)
     if (t.status === "done" && t.comeback) { score -= COMEBACK_BONUS; t.comeback = false; }
     // ناموفق ← انجام‌شده: بونوس جبران
@@ -501,7 +603,8 @@
     let changed = false;
     tasks.forEach(t => {
       if (t.status === "active" && t.due && t.due <= now) {
-        score += PTS.failed - PTS.active;
+        t.fp = strict ? 10 : 5;
+        score += pv(t, "failed");
         t.status = "failed"; t.expired = true;
         unlog(t.id); logEvent("failed", t.id);
         toast("🏕 زمان «" + t.text + "» تموم شد؛ توی کمپ استراحت کن و ادامه بده");
@@ -510,7 +613,8 @@
     });
     goals.forEach(g => {
       if (g.status === "active" && g.end <= now) {
-        score += GOAL_FAIL[g.period];
+        g.fp = GOAL_FAIL[g.period] * (strict ? 2 : 1);
+        score += g.fp;
         g.status = "failed";
         logEvent("goalFailed", g.id);
         toast("🏕 مهلت هدف «" + g.text + "» تموم شد؛ استراحت کن و هدف بعدی رو بذار");
@@ -519,6 +623,8 @@
     });
     checkWarnings();
     checkWeeklyReview();
+    spawnHabits();
+    pomoTick();
     if (changed) { save(); render(true); }
   }
   setInterval(checkExpired, 1000);
@@ -586,6 +692,10 @@
     const now = Date.now();
     let any = false;
     tasks.forEach(t => {
+      if (strict && t.status === "active" && t.due && !t.warned50) { // حالت جدی: هشدار نصف زمان هم داره
+        const l50 = t.due - Date.now();
+        if (l50 > 0 && l50 <= (t.due - t.id) / 2) { t.warned50 = true; any = true; notify("⏳ نصف زمانت گذشته", "«" + t.text + "»: " + niceLeft(l50) + " مونده"); }
+      }
       if (t.status !== "active" || !t.due || t.warned) return;
       const left = t.due - now;
       if (left > 0 && left <= (t.due - t.id) / 4) {
@@ -632,7 +742,7 @@
         meta.append(c);
       } else {
         const pts = document.createElement("span"); pts.className = "pts";
-        pts.textContent = g.status === "done" ? "+" + fmt(GOAL_PTS[g.period]) : fmt(GOAL_FAIL[g.period]) + " ⏰ زمانش تموم شد";
+        pts.textContent = g.status === "done" ? "+" + fmt(GOAL_PTS[g.period]) : fmt(g.fp != null ? g.fp : GOAL_FAIL[g.period]) + " ⏰ زمانش تموم شد";
         meta.append(pts);
       }
       const bar = document.createElement("div"); bar.className = "bar";
@@ -976,6 +1086,7 @@
       const next = checkpoints().find(c => c.at > best);
       if (next) parts.push((next.camp ? "کمپ " + fmt(next.camp) : "قله") + ": " + fmt(Math.ceil(next.at - best)) + " امتیاز دیگه");
     }
+    if (strict) parts.push("🔥 حالت جدی");
     if (L.alt != null) parts.push("ارتفاع حدود " + fmt(L.alt) + " متر");
     document.getElementById("climbSub").textContent = parts.join(" · ");
   }
@@ -1035,13 +1146,246 @@
   helpBox.addEventListener("click", e => { if (e.target === helpBox) closeHelp(); });   // کلیک روی پس‌زمینهٔ تیره
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !helpBox.hidden) closeHelp(); });
 
+  // ---------- ریست ----------
+  // full = false: فقط امتیاز و پیشرفت قله‌ها. full = true: همه‌چیز (به‌جز ظاهر سایت)
+  function resetScores(full) {
+    score = 0; best = 0; cpDone = 0; milestone = 0;
+    weekState = { start: periodRange("week")[0], score: 0 };
+    if (full) { tasks = []; goals = []; streak = { last: "", count: 0 }; ach = {}; stats = { done: 0 }; log = []; habits = []; }
+    save(); render();
+    toast(full ? "🧹 همه‌چیز پاک شد؛ از اول شروع می‌کنی" : "🔄 امتیاز و پیشرفت قله‌ها صفر شد");
+  }
+  function openReset() {
+    const wrap = document.createElement("div");
+    wrap.className = "surprise"; wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-modal", "true"); wrap.setAttribute("aria-label", "ریست");
+    const card = document.createElement("div"); card.className = "s-card reset-card";
+    const h = document.createElement("h2"); h.textContent = "🔄 ریست";
+    const p = document.createElement("p"); p.textContent = "کدوم رو می‌خوای؟ این کار برگشت‌پذیر نیست.";
+    const close = () => wrap.remove();
+    const mk = (text, hint, cls, fn) => {
+      const b = document.createElement("button"); b.className = cls;
+      b.textContent = text;
+      if (hint) { const sm = document.createElement("small"); sm.textContent = hint; b.append(sm); }
+      b.onclick = () => { close(); if (fn) fn(); };
+      return b;
+    };
+    card.append(h, p,
+      mk("فقط امتیاز و پیشرفت قله‌ها رو صفر کن", "کارها، اهداف، استمرار و دستاوردها می‌مونن", "reset-opt", () => resetScores(false)),
+      mk("پاک کردن همه‌چیز", "کارها، اهداف، استمرار، دستاوردها و امتیاز", "reset-opt danger-opt", () => resetScores(true)),
+      mk("انصراف", "", "reset-opt cancel", null));
+    wrap.addEventListener("click", e => { if (e.target === wrap) close(); });
+    wrap.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+    wrap.append(card); document.body.append(wrap);
+    card.querySelector(".cancel").focus();
+  }
+  document.getElementById("resetBtn").onclick = openReset;
+
+  // ---------- امتیاز هر کار (شامل شرط) ----------
+  function pv(t, st) {
+    if (st === "done") return PTS.done + (t.stake || 0);
+    if (st === "failed") return -(t.fp || 5) - (t.stake || 0);
+    return 0;
+  }
+
+  // ---------- دسته‌بندی با رنگ ----------
+  const CATS = {
+    study: ["📚", "درس", "#3b82f6"],
+    sport: ["💪", "ورزش", "#f97316"],
+    work:  ["💼", "کار", "#8b5cf6"],
+    home:  ["🏠", "خانه", "#10b981"],
+    self:  ["✨", "شخصی", "#ec4899"]
+  };
+  let catFilter = "";
+  function fillCats() {
+    ["catSel", "habCat"].forEach(id => {
+      const sel = document.getElementById(id);
+      sel.innerHTML = "";
+      const none = document.createElement("option"); none.value = ""; none.textContent = "بدون دسته"; sel.append(none);
+      Object.keys(CATS).forEach(k => {
+        const o = document.createElement("option"); o.value = k; o.textContent = CATS[k][0] + " " + CATS[k][1]; sel.append(o);
+      });
+    });
+  }
+  function renderCatFilters() {
+    const box = document.getElementById("catFilters");
+    box.innerHTML = "";
+    Object.keys(CATS).forEach(k => {
+      const on = catFilter === k;
+      const b = document.createElement("button");
+      b.className = "cat-chip"; b.textContent = CATS[k][0] + " " + CATS[k][1];
+      b.setAttribute("aria-pressed", String(on));
+      b.style.borderColor = CATS[k][2];
+      if (on) { b.style.background = CATS[k][2]; b.style.color = "#ffffff"; }
+      b.onclick = () => { catFilter = on ? "" : k; render(); };
+      box.append(b);
+    });
+  }
+  fillCats();
+
+  // ---------- حالت جدی ----------
+  const strictBox = document.getElementById("strictBox");
+  strictBox.checked = strict;
+  strictBox.onchange = () => {
+    strict = strictBox.checked; save(); render();
+    toast(strict ? "🔥 حالت جدی روشن شد: جریمهٔ شکست دو برابر و هشدار در نصف زمان" : "😌 حالت جدی خاموش شد");
+  };
+
+  // ---------- عادت‌های تکراری ----------
+  const HAB_DAYS = { all: "هر روز", work: "شنبه تا چهارشنبه", end: "پنجشنبه و جمعه" };
+  function spawnHabits() {
+    const today = dayKey(new Date()), dow = new Date().getDay(); // یکشنبه = ۰ ... شنبه = ۶
+    let changed = false, made = false;
+    habits.forEach(h => {
+      if (h.last === today) return;
+      h.last = today; changed = true;
+      const ok = h.days === "all" || (h.days === "work" && [6, 0, 1, 2, 3].includes(dow)) || (h.days === "end" && [4, 5].includes(dow));
+      if (!ok) return;
+      tasks = tasks.filter(t => !(t.habit === h.id && t.status === "active")); // کار انجام‌نشدهٔ دیروز کنار می‌ره (بدون جریمه)
+      tasks.unshift({ id: Date.now() + Math.floor(Math.random() * 1000), text: h.text, status: "active", due: null, cat: h.cat || "", habit: h.id });
+      made = true;
+    });
+    if (changed) save();
+    if (made) render();
+  }
+  function renderHabits() {
+    const ul = document.getElementById("habList");
+    ul.innerHTML = "";
+    if (habits.length === 0) { ul.innerHTML = '<li class="empty">هنوز عادتی نداری. مثلاً «ورزش» یا «مطالعه».</li>'; return; }
+    habits.forEach(h => {
+      const li = document.createElement("li");
+      const cat = CATS[h.cat];
+      const t = document.createElement("span"); t.className = "t";
+      t.textContent = "🔁 " + (cat ? cat[0] + " " : "") + h.text + "  ·  " + HAB_DAYS[h.days];
+      const del = document.createElement("button"); del.className = "del"; del.textContent = "✕"; del.setAttribute("aria-label", "حذف عادت");
+      del.onclick = () => { habits = habits.filter(x => x.id !== h.id); save(); render(); };
+      li.append(t, del); ul.append(li);
+    });
+  }
+  document.getElementById("habAdd").onclick = () => {
+    const box = document.getElementById("habText");
+    const text = box.value.trim();
+    if (!text) return;
+    habits.push({ id: Date.now(), text: text, days: document.getElementById("habDays").value, cat: document.getElementById("habCat").value, last: "" });
+    box.value = ""; save(); spawnHabits(); render();
+  };
+
+  // ---------- تایم تمرکز ----------
+  const PLANS = { "25-5": [25, 5], "50-10": [50, 10], "15-3": [15, 3] };
+  const FOCUS_PTS = 3, FOCUS_MAX = 6; // امتیاز هر دورهٔ تمرکز و سقف دوره در روز
+  const BASE_TITLE = document.title;
+  function mmss(ms) { const x = Math.ceil(ms / 1000); return String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0"); }
+  function pomoLeft() { return pomo.end ? Math.max(0, pomo.end - Date.now()) : pomo.left; }
+  function renderFocus() {
+    const left = pomoLeft();
+    document.getElementById("focTime").textContent = toFa(mmss(left));
+    document.getElementById("focMode").textContent = pomo.mode === "work" ? "🎯 زمان تمرکز" : "☕ زمان استراحت";
+    document.getElementById("focStart").textContent = pomo.end ? "توقف" : "شروع";
+    document.getElementById("focPlan").value = pomo.plan;
+    const n = pomo.day === dayKey(new Date()) ? pomo.count : 0;
+    document.getElementById("focInfo").textContent = "🍅 امروز: " + fmt(n) + " دوره · هر دوره " + fmt(FOCUS_PTS) + "+ امتیاز (حداکثر " + fmt(FOCUS_MAX) + " دوره در روز)";
+    document.title = pomo.end ? toFa(mmss(left)) + " · " + BASE_TITLE : BASE_TITLE;
+  }
+  function pomoFinish() {
+    const plan = PLANS[pomo.plan] || PLANS["25-5"];
+    if (pomo.mode === "work") {
+      const today = dayKey(new Date());
+      if (pomo.day !== today) { pomo.day = today; pomo.count = 0; }
+      pomo.count++;
+      let extra = "";
+      if (pomo.count <= FOCUS_MAX) { score += FOCUS_PTS; extra = " (+" + fmt(FOCUS_PTS) + " امتیاز)"; }
+      notify("🍅 دورهٔ تمرکز تموم شد" + extra, "الان " + fmt(plan[1]) + " دقیقه استراحت کن");
+      pomo.mode = "break"; pomo.left = plan[1] * 60000;
+    } else {
+      notify("☕ استراحت تموم شد", "آمادهٔ دورهٔ بعد؟");
+      pomo.mode = "work"; pomo.left = plan[0] * 60000;
+    }
+    pomo.end = 0; save(); render(true);
+  }
+  function pomoTick() {
+    if (pomo.end && Date.now() >= pomo.end) pomoFinish();
+    renderFocus();
+  }
+  document.getElementById("focStart").onclick = () => {
+    if (pomo.end) pomo.left = Math.max(0, pomo.end - Date.now()), pomo.end = 0;
+    else pomo.end = Date.now() + pomo.left;
+    save(); renderFocus();
+  };
+  document.getElementById("focReset").onclick = () => {
+    pomo.end = 0; pomo.mode = "work"; pomo.left = (PLANS[pomo.plan] || PLANS["25-5"])[0] * 60000; save(); renderFocus();
+  };
+  document.getElementById("focPlan").onchange = e => {
+    pomo.plan = e.target.value; pomo.end = 0; pomo.mode = "work"; pomo.left = PLANS[pomo.plan][0] * 60000; save(); renderFocus();
+  };
+
+  // ---------- پشتیبان‌گیری ----------
+  const BK_KEYS = ["tasks", "score", "goals", "streak", "milestone", "log", "ach", "stats", "week", "best", "cp", "accent", "theme", "habits", "strict", "focus"];
+  function makeBackup() {
+    save();
+    const data = {};
+    BK_KEYS.forEach(k => { try { const v = localStorage.getItem(k); if (v !== null) data[k] = v; } catch (e) {} });
+    return JSON.stringify({ app: "todo-points", version: 1, exported: new Date().toISOString(), data: data }, null, 1);
+  }
+  function restoreBackup(text) {
+    let obj;
+    try { obj = JSON.parse(text); } catch (e) { return "این متن یا فایل معتبر نیست."; }
+    if (!obj || obj.app !== "todo-points" || typeof obj.data !== "object" || obj.data === null) return "این فایل، پشتیبانِ این اپ نیست.";
+    window.__restoring = true; // تا صفحه دوباره بالا بیاد، هیچ ذخیره‌ای روی اطلاعات تازه نوشته نشه
+    try {
+      BK_KEYS.forEach(k => { if (typeof obj.data[k] === "string") localStorage.setItem(k, obj.data[k]); else localStorage.removeItem(k); });
+    } catch (e) { window.__restoring = false; return "ذخیره نشد."; }
+    location.reload();
+    return "";
+  }
+  function downloadBackup() {
+    const blob = new Blob([makeBackup()], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "todo-points-backup-" + dayKey(new Date()) + ".json";
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    try { localStorage.setItem("backup", String(Date.now())); } catch (e) {}
+  }
+  function openBackup() {
+    const wrap = document.createElement("div");
+    wrap.className = "surprise"; wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-modal", "true"); wrap.setAttribute("aria-label", "پشتیبان‌گیری");
+    const card = document.createElement("div"); card.className = "s-card reset-card";
+    const h = document.createElement("h2"); h.textContent = "💾 پشتیبان‌گیری";
+    const p = document.createElement("p"); p.textContent = "از همهٔ اطلاعاتت (کارها، امتیاز، اهداف، عادت‌ها، دستاوردها و تنظیمات) یک نسخه می‌گیره. بعداً می‌تونی از همون برگردونی یا توی دستگاه دیگه‌ای بازش کنی.";
+    const msg = document.createElement("div"); msg.className = "bk-msg";
+    const close = () => wrap.remove();
+    const btn = (text, cls, fn) => { const b = document.createElement("button"); b.className = cls; b.textContent = text; b.onclick = fn; return b; };
+    const dl = btn("⬇️ دانلود فایل پشتیبان", "reset-opt", () => { downloadBackup(); msg.textContent = "فایل دانلود شد. جای امنی نگهش دار."; });
+    const cp = btn("📋 کپی متن پشتیبان", "reset-opt", () => {
+      const text = makeBackup();
+      const done = () => { try { localStorage.setItem("backup", String(Date.now())); } catch (e) {} msg.textContent = "متن کپی شد. توی یک یادداشت یا پیام ذخیره‌ش کن."; };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => { ta.value = text; ta.select(); msg.textContent = "کپی خودکار نشد؛ متن بالا رو دستی کپی کن."; });
+      else { ta.value = text; ta.select(); msg.textContent = "متن رو دستی کپی کن."; }
+    });
+    const sub = document.createElement("div"); sub.className = "bk-sub"; sub.textContent = "بازیابی (جایگزین اطلاعات فعلی می‌شه)";
+    const file = document.createElement("input"); file.type = "file"; file.accept = ".json,application/json";
+    const ta = document.createElement("textarea"); ta.className = "bk-text"; ta.placeholder = "یا متن پشتیبان رو اینجا بچسبون";
+    file.onchange = () => { const f = file.files && file.files[0]; if (f) f.text().then(t => { ta.value = t; msg.textContent = "فایل خونده شد. «بازیابی» رو بزن."; }); };
+    const rs = btn("♻️ بازیابی", "reset-opt danger-opt", () => { const r = restoreBackup(ta.value); if (r) msg.textContent = r; });
+    card.append(h, p, dl, cp, sub, file, ta, rs, msg, btn("بستن", "reset-opt cancel", close));
+    wrap.addEventListener("click", e => { if (e.target === wrap) close(); });
+    wrap.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+    wrap.append(card); document.body.append(wrap);
+  }
+  document.getElementById("backupBtn").onclick = openBackup;
+  // اگه ۱۴ روزه پشتیبان نگرفتی، یک یادآوری
+  try {
+    const lb = Number(localStorage.getItem("backup") || 0);
+    if (tasks.length >= 3 && Date.now() - lb > 14 * 86400000) setTimeout(() => toast("💾 مدتیه پشتیبان نگرفتی؛ از دکمهٔ «پشتیبان‌گیری» پایین صفحه یک نسخه بگیر"), 4000);
+  } catch (e) {}
+  spawnHabits(); renderFocus();
+
   document.getElementById("reviewBtn").onclick = () => {
     const ws = periodRange("week")[0];
     showReview(ws, Date.now() + 1, "مرور این هفته تا الان", score - (weekState ? weekState.score : score));
   };
 
   function render(animate) {
-    const shown = tasks.filter(t => filter === "all" || t.status === filter);
+    const shown = tasks.filter(t => (filter === "all" || t.status === filter) && (!catFilter || t.cat === catFilter));
     list.innerHTML = "";
     if (shown.length === 0) {
       list.innerHTML = '<li class="empty">' + (tasks.length ? "کاری در این بخش نیست." : "هنوز کاری اضافه نکردی. اولین کار رو بنویس.") + "</li>";
@@ -1056,12 +1400,15 @@
       cb.onchange = () => setStatus(t, cb.checked ? "done" : "active");
 
       const text = document.createElement("span");
-      text.className = "t"; text.textContent = t.text;
+      text.className = "t";
+      const cat = CATS[t.cat];
+      text.textContent = (t.habit ? "🔁 " : "") + (cat ? cat[0] + " " : "") + t.text + (t.stake ? "  🎲" + fmt(t.stake) : "");
+      if (cat) li.style.borderInlineStart = "4px solid " + cat[2];
 
       const pts = document.createElement("span");
       pts.className = "pts";
-      if (t.status === "done") pts.textContent = "+" + fmt(PTS.done + (t.comeback ? COMEBACK_BONUS : 0));
-      if (t.status === "failed") pts.textContent = fmt(PTS.failed) + (t.expired ? " ⏰ زمانش تموم شد" : "");
+      if (t.status === "done") pts.textContent = "+" + fmt(pv(t, "done") + (t.comeback ? COMEBACK_BONUS : 0));
+      if (t.status === "failed") pts.textContent = fmt(pv(t, "failed")) + (t.expired ? " ⏰ زمانش تموم شد" : "");
 
       const fail = document.createElement("button");
       fail.className = "fail";
@@ -1092,6 +1439,8 @@
     if (score > best) { best = score; save(); }
     renderClimb();
     renderAch();
+    renderHabits();
+    renderCatFilters();
     tick();
     if (animate) checkCamps();
     scoreBox.classList.toggle("pos", score > 0);
@@ -1115,7 +1464,7 @@
       box.value = h;
       due = Date.now() + h * 3600 * 1000;
     }
-    tasks.unshift({ id: Date.now(), text: text, status: "active", due: due });
+    tasks.unshift({ id: Date.now(), text: text, status: "active", due: due, cat: document.getElementById("catSel").value, stake: Number(document.getElementById("stakeSel").value) || 0 });
     input.value = ""; save(); render();
   }
   document.getElementById("addBtn").onclick = add;
